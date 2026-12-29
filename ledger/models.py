@@ -53,6 +53,16 @@ class Invoice(models.Model):
 
     class Meta:
         ordering = ["id"]
+        indexes = [
+            models.Index(
+                fields=["workspace", "due_on", "id"],
+                name="inv_ws_due_id_idx",
+            ),
+            models.Index(
+                fields=["workspace", "status", "due_on", "id"],
+                name="inv_ws_status_due_id_idx",
+            ),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["workspace", "number"],
@@ -77,6 +87,12 @@ class Payment(models.Model):
 
     class Meta:
         ordering = ["id"]
+        indexes = [
+            models.Index(
+                fields=["invoice", "paid_at"],
+                name="pay_inv_paid_at_idx",
+            )
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(amount_cents__gt=0),
@@ -94,6 +110,12 @@ class Refund(models.Model):
 
     class Meta:
         ordering = ["id"]
+        indexes = [
+            models.Index(
+                fields=["invoice", "refunded_at"],
+                name="ref_inv_refunded_at_idx",
+            )
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(amount_cents__gt=0),
