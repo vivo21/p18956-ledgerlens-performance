@@ -103,12 +103,7 @@ def _cutoff(as_of):
 
 
 def _like_pattern(value):
-    escaped = (
-        value.replace("\\", "\\\\")
-        .replace("%", "\\%")
-        .replace("_", "\\_")
-    )
-    return "%" + escaped + "%"
+    return "%" + value + "%"
 
 
 def _fingerprint(status, overdue, query, as_of):
