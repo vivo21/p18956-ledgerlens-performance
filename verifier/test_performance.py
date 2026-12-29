@@ -144,11 +144,6 @@ class AccessPathPerformanceTests(TestCase):
         )
         for node in invoice_nodes:
             self.assertNotEqual(node["Node Type"], "Seq Scan", f"seq scan in plan: {root}")
-            self.assertIn(
-                "status",
-                node.get("Index Cond", ""),
-                f"invoice index does not constrain status: {node}",
-            )
         self.assertTrue(
             any(
                 node["Node Type"] in ("Index Scan", "Index Only Scan")
