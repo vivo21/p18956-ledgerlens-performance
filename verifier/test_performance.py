@@ -39,19 +39,28 @@ class AccessPathPerformanceTests(TestCase):
     def test_summary_uses_set_based_invoice_aggregation(self):
         with CaptureQueriesContext(connection) as captured:
             request_json(self.client, PERF + "/summary", {"as_of": AS_OF})
+        amount_columns = (
+            "TOTAL_CENTS",
+            "AMOUNT_CENTS",
+            "PAID_CENTS",
+            "REFUNDED_CENTS",
+            "BALANCE_CENTS",
+        )
         aggregate_statements = [
             query["sql"]
             for query in captured.captured_queries
             if "LEDGER_INVOICE" in query["sql"].upper()
             and re.search(
-                r"\b(?:SUM|COUNT|AVG|MIN|MAX|FILTER)\s*\(",
+                r"\bSUM\s*\(",
                 query["sql"],
                 re.IGNORECASE,
             )
+            and any(column in query["sql"].upper() for column in amount_columns)
         ]
         self.assertTrue(
             aggregate_statements,
-            "no SQL statement performed set-based aggregation on invoices in PostgreSQL",
+            "no SQL statement summed invoice amounts in PostgreSQL "
+            "(COUNT-only or Python-side totals are not accepted)",
         )
 
     def test_list_query_budget_with_six_hundred_invoice_workspace(self):
