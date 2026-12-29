@@ -2,7 +2,7 @@
 
 ## 1. 自写范围
 
-- 业务设定、Django 模型与接口、合成数据公式、任务说明、判分器、两套正确实现、三个规避样本，
+- 业务设定、Django 模型与接口、合成数据公式、任务说明、判分器、两套正确实现、四个规避样本，
   均为本题新写，不取自任何客户生产仓库、付费题库或未授权竞赛材料。
 - `ledger/management/commands/seed_demo.py` 与 `verifier/support.py` 的名字、邮箱、金额、日期均为合成值；
   邮箱统一使用示例域 `example.test`，不含真实个人姓名、手机号、住址、财税识别号或有效凭证。
@@ -34,9 +34,10 @@
 - PostgreSQL 17.6，PostgreSQL License；
 - Python 3.10.11，PSF License。
 
-本机验证时使用 `127.0.0.1:5433` 的本地测试实例，默认库用户 `postgres`、测试口令 `clawhunt123`。
-该口令只用于这台机器的测试数据库，常量和覆盖方式见 `ledgerlens/settings.py` 与 `README.md`；
-它不是 ClawHunt、GitHub、云数据库或任何外部服务的凭证。仓库不含 ClawHunt API key。
+第 2 轮起，默认判分入口使用本机 PostgreSQL 17 服务端可执行文件在临时目录初始化隔离集群，
+为每次运行随机生成数据库口令，运行结束即停止并清理；仓库、文档和默认配置不保存明文数据库口令。
+已有数据库的机器可以用 `PG_EXTERNAL=1` 与调用者提供的 `PG*` 环境变量接入。
+仓库不含 ClawHunt API key、GitHub token 或其他外部服务凭证。
 
 ## 4. 代码许可
 

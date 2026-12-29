@@ -15,14 +15,14 @@
 - 插入新行后旧游标是否重复/漏行。
 
 不约束索引名字、SQL 是否用 ORM、游标编码格式或函数命名。`solution-ref` 与 `alt-ref`
-在模型索引名、汇总写法、列表 SQL 和游标编码上都不同，同一套 28 例均通过。
+在模型索引名、汇总写法、列表 SQL 和游标编码上都不同，同一套 35 例均通过。
 
 ## 2. 夹具与独立性
 
 ### 2.1 小型精确夹具
 
 `support.py` 中的 `WORKSPACES`、`CUSTOMERS`、`INVOICES`、`PAYMENTS`、`REFUNDS` 是固定的
-字面量数据：14 张发票，覆盖
+字面量数据：基础 `atlas-demo` 14 张发票，加上 `multi-demo` 与 `search-demo` 6 张，覆盖
 
 - `void` 发票带收款和退款；
 - 多收导致负余额；
@@ -33,6 +33,9 @@
 - 1、31、61 天与 0 天账龄分档；
 - 名称含 `%` 与 `_`；
 - `due_on` 相同的并列排序。
+- 同一张发票 2 笔收款和 2 笔退款，正常日期与 `23:59:59.999999` / 次日 `00:00:00` 混合；
+- `status=void` 且带正余额时，`overdue=true` 为空，`overdue=false` 返回原行；
+- 客户名同时含反斜杠、`%`、`_`，用于检查字面 `LIKE` 转义。
 
 期望值以人工计算的字典写在 `test_contract.py` 中；例如 2026-12-31 汇总的
 `313500` 未收、`6` 张逾期、四档 `42000/85000/60000/127000` 可以直接按
@@ -43,12 +46,16 @@
 
 `seed_scale()` 生成：
 
-- `perf-600`：600 张发票、20 个客户、非空收款/退款；
+- `perf-600`：600 张发票、20 个客户，540 张有效发票每张都有 2 笔收款与 2 笔退款；
 - `deep-4000`：4,000 张发票，`page_size=50` 时第 12 页的 OFFSET 约为 550。
 
 每个测试类在 `setUpTestData` 中插入一次，由 Django `TestCase` 包裹并回滚。
 `verifier/run.py` 通过 `pytest --create-db` 重建测试库，因此上一个分支留下的索引不会影响下一分支。
 `ANALYZE` 在插入后执行，让计划断言受数据分布而不是缓存统计的影响。
+`test_scale_summary_and_list_use_exact_multi_row_sums` 对 `perf-600` 的汇总字段与
+`q=INV-PERF-00101` 行的 `paid_cents/refunded_cents/balance_cents` 做独立字面断言；
+`test_multiple_payments_and_refunds_are_summed_exactly` 和
+`test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight` 对 `multi-demo` 做同样断言。
 
 ## 3. 口径与理由
 
@@ -78,19 +85,19 @@
 
 | 工单 AC | 证据 |
 |---|---|
-| 完整题：说明 + 初始 workspace + 参考解 + verifier | `README.md`、`TASK.md`、`main` 基线、`solution-ref`/`alt-ref`、`verifier/`、`evidence/` |
-| 独立启动、稳定复现 | `run.sh`/`run.ps1` → `verifier/run.py` 创建库并 `--create-db`；`evidence/verifier-ledger.txt` 六分支输出；全新 clone 复验见 `SELF-CHECK.md` |
-| verifier 覆盖功能/回归/正确性/性能 | 28 例：7 接口契约 + 7 分页/搜索 + 9 访问模式/计划 + 5 参数边界 |
-| 不完整与规避不通过，不同正确实现均通过 | 基线 19/28；evade-1/2/3 各 26/28；solution-ref/alt-ref 各 28/28 |
+| 完整题：说明 + 初始 workspace + 参考解 + verifier | `README.md`、`TASK.md`、公开基线 `review-p18956`、`solution-ref`/`alt-ref`、`verifier/`、`evidence/` |
+| 独立启动、稳定复现 | `run.sh`/`run.ps1` → `verifier/run.py` 用 PostgreSQL 17 的 `initdb`/`pg_ctl` 自启动临时集群、创建库并 `--create-db`；`evidence/verifier-ledger.txt` 七分支输出；全新 clone 复验见 `SELF-CHECK.md` |
+| verifier 覆盖功能/回归/正确性/性能 | 35 例：10 接口契约 + 8 分页/搜索 + 10 访问模式/规模准确性 + 7 参数边界 |
+| 不完整与规避不通过，不同正确实现均通过 | 基线 26/35；evade-1/2 各 33/35；evade-3/4 各 32/35；solution-ref/alt-ref 各 35/35 |
 | 来源与授权 | `SOURCES.md`、`LICENSE`、`requirements.txt`、`evidence/versions.txt` |
 
 ## 5. 独立复核清单
 
 独立复核者应只拿 `TASK.md` 和本仓库自行重跑，不先看作者结论：
 
-1. 用与仓库无关的临时库运行 `verifier/run.py`，确认 28 例在 `solution-ref`/`alt-ref` 上全过；
-2. 在 `main` 上确认至少 9 例失败，并逐条核对失败点与 `TASK.md` 的缺陷描述；
-3. 自建 5 个夹具没有覆盖的输入，例如 `as_of` 为闰日、`q` 含反斜杠、所有发票为 `void`、跨币种 workspace、`page_size=1` 连翻 4,000 行，检查响应与期望；
+1. 不设置外部 PG、运行 `verifier/run.py`，确认它自行启动 PostgreSQL 17 并在 `solution-ref`/`alt-ref` 上让 35 例全过；
+2. 在公开基线上确认至少 9 例失败，并逐条核对失败点与 `TASK.md` 的缺陷描述；
+3. 自建 5 个夹具没有覆盖的输入，例如 `as_of` 为闰日、跨币种 workspace、`page_size=1` 连翻 4,000 行、`q` 的混合转义组合、空 workspace；
 4. 核对 `pg_index`/`EXPLAIN` 断言不是自证，`SUM(` 断言不能用 Python 求和绕过；
 5. 核对 `SOURCES.md` 与 `requirements.txt`、`evidence/versions.txt` 一致，抽查依赖许可证；
 6. 把结论写入独立审查文件并由工作台记录；作者不代填工程师复核签署。

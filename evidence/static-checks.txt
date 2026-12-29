@@ -1,60 +1,70 @@
-===== main bad48f9da415722b572e93d398bd987e37ea3372 =====
+===== main 29042df32078a9250b6b9b954713ca7653ed8829 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
 --- manage.py makemigrations --check --dry-run ---
 No changes detected
 exit=0
---- compileall ---
-exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
 
-===== solution-ref 661cadb3c42c52ebfc32abe28fccd649824abfb6 =====
+exit=0
+===== solution-ref 65b90d49a486f80a752ca5e8fffa01ef37aeae90 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
 --- manage.py makemigrations --check --dry-run ---
 No changes detected
 exit=0
---- compileall ---
-exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
 
-===== alt-ref 597c82876972efb45e88230aaebc624b22e217dd =====
+exit=0
+===== alt-ref 58aff97f578ca31e825e29f3fb86ca3d3a8eb432 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
 --- manage.py makemigrations --check --dry-run ---
 No changes detected
 exit=0
---- compileall ---
-exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
 
-===== evade-1 cc8f7fd184bd820c31495448983d3736405c1163 =====
+exit=0
+===== evade-1 96bf49648c7c67b4e7797c441ef3f2b5501e9216 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
 --- manage.py makemigrations --check --dry-run ---
 No changes detected
 exit=0
---- compileall ---
-exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
 
-===== evade-2 1b3554debe2459726db20c5a0060a0e62cf36e13 =====
+exit=0
+===== evade-2 94a5b1cc158d6fc4cb19ec412475e2b9b5f1b2a2 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
 --- manage.py makemigrations --check --dry-run ---
 No changes detected
 exit=0
---- compileall ---
-exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
 
-===== evade-3 9c955077e936b649abc6d14d30ced0d908869c65 =====
+exit=0
+===== evade-3 055b33fdc26cfe0f046b3d45dc13e17522612537 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
 --- manage.py makemigrations --check --dry-run ---
 No changes detected
 exit=0
---- compileall ---
-exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
 
+exit=0
+===== evade-4 64a25c12e693f34235b3574e771afe45fd458197 =====
+--- manage.py check ---
+System check identified no issues (0 silenced).
+exit=0
+--- manage.py makemigrations --check --dry-run ---
+No changes detected
+exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
+
+exit=0

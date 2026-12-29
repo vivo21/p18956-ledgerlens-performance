@@ -40,7 +40,7 @@ LedgerLens 是一个虚构的内部应收账款工作台。一个 workspace 下�
 - `as_of` 当天 `23:59:59.999999 UTC` 的收款/退款仍计入，次日 `00:00:00 UTC` 的记录不计入；
 - 格式不合法返回 `400 {"error":{"code":"invalid_as_of","message":"..."}}`。
 
-测试会同时覆盖月末、当日午夜边界、未来收款与历史回溯日期。
+测试会同时覆盖月末、当日午夜边界、未来收款、历史回溯日期，以及同一张发票的多笔收款与退款。
 
 ### 2.3 汇总（summary）
 
@@ -53,6 +53,9 @@ paid_cents       = 截止前该发票的收款合计
 refunded_cents   = 截止前该发票的退款合计
 balance_cents    = total_cents - paid_cents + refunded_cents
 ```
+
+同一张发票可以有多笔收款、多笔退款；`paid_cents` 与 `refunded_cents` 必须分别把所有截止前明细相加，
+不能只取其中一笔或对明细取最小值/最大值。收款与退款的截止边界都按 UTC 自然日处理。
 
 允许 `balance_cents` 为负（多收）。负余额保留在总额 `outstanding_cents = billed_cents - paid_cents + refunded_cents`
 中，但它不计入账龄、不计入 `overdue_count`，也不进入 `top_customers`。
@@ -108,8 +111,9 @@ balance_cents    = total_cents - paid_cents + refunded_cents
 `status=void` 时，`overdue=true` 应返回空集。
 
 `q` 对 `invoice.number` 与 `customer.name` 做大小写不敏感子串匹配。
-用户输入的 `%`、`_` 必须按字面字符处理；`q=%` 只能命中名称或编号中真的含有百分号的发票，
-`q=_` 只能命中真的含有下划线的记录。输入长度按去除首尾空白后的字符数计。
+用户输入的 `%`、`_` 与反斜杠必须按字面字符处理；`q=%` 只能命中名称或编号中真的含有百分号的发票，
+`q=_` 只能命中真的含有下划线的记录，`q=\`、`q=\%`、`q=\_` 以及 `B%k`/`B_k` 等组合同样按字面字符处理。
+输入长度按去除首尾空白后的字符数计。
 
 排序固定为 `due_on DESC, id DESC`，日期相同的行必须由 id 再次决胜。
 
@@ -177,11 +181,11 @@ balance_cents    = total_cents - paid_cents + refunded_cents
 - 允许：用 ORM 子查询、原生 SQL、CTE、LATERAL、窗口函数或组合实现；索引命名和游标编码不作限制。
 - 本题只考单进程 Django + PostgreSQL 下的查询路径；不把毫秒耗时写成断言。`measure.py` 的耗时只作参考。
 
-## 5. 评分器的 28 例
+## 5. 评分器的 35 例
 
 测试文件分组如下，组内测试名即验收点：
 
-### 5.1 `verifier/test_contract.py`（7 例）
+### 5.1 `verifier/test_contract.py`（10 例）
 
 字面期望值采用人工计算的小型夹具，不用实现生成快照：
 
@@ -189,17 +193,21 @@ balance_cents    = total_cents - paid_cents + refunded_cents
 - 列表首页全字段、状态过滤；
 - `overdue=true/false` 全量 id 与汇总 `overdue_count` 一致；
 - 空 workspace 的全零汇总与空列表。
+- `multi-demo` 同一发票多笔收款、多笔退款的汇总与列表精确求和；
+- UTC 截止日 `23:59:59.999999` 包含与次日 `00:00:00` 排除的多笔混合；
+- `status=void&overdue=true` 空集，`overdue=false` 返回 `void` 行及其余额。
 
-### 5.2 `verifier/test_pagination.py`（7 例）
+### 5.2 `verifier/test_pagination.py`（8 例）
 
 - 14 行按 5 条/页走完，结果逐字典等于独立 oracle；
 - `status=open` 按 3 条/页走完；
-- 过滤条件改变后旧游标返回 `cursor_filter_mismatch`；
+- `status`、`overdue`、`q`、`as_of` 分别变化后旧游标返回 `cursor_filter_mismatch`；
 - 首页后插入一张更靠前的发票，原游标第二页仍恰为 `[10, 4, 12]`；
 - `q=%` 与 `q=_` 的字面量匹配；
 - 编号/客户名的大小写不敏感搜索。
+- 反斜杠、`%`、`_` 及混合 `\%`、`\_` 的字面搜索，`B%k`/`B_k` 不按通配符匹配。
 
-### 5.3 `verifier/test_performance.py`（9 例）
+### 5.3 `verifier/test_performance.py`（10 例）
 
 - 600 张发票的汇总 ≤6 条 SQL，且存在同时引用 `ledger_invoice` 与 `SUM(` 的集合聚合语句；
 - 600 张发票列表首页 ≤5 条 SQL；
@@ -208,27 +216,34 @@ balance_cents    = total_cents - paid_cents + refunded_cents
 - 两组索引列序前缀；
 - `status=open` 计划无 `Seq Scan`、无 `Sort`；
 - 深页前 600 行 id 与独立 PostgreSQL `ORDER BY due_on DESC, id DESC` 完全一致。
+- `perf-600` 的汇总全字段字面期望与 `q=INV-PERF-00101` 的多笔金额行，直接校验 `paid_cents/refunded_cents/balance_cents`。
 
-### 5.4 `verifier/test_robustness.py`（5 例）
+### 5.4 `verifier/test_robustness.py`（7 例）
 
 - 非法 `status`/`overdue`/`page_size`/`q`/`as_of`/`cursor` 的 400 结构；
 - 未知 workspace 的 404；
 - `page_size=1` 与 `page_size=100` 边界；
 - `/api/health`；
 - 空白 `q` 与 100 字符边界。
+- 损坏 base64、非 JSON、数组、错版本与错类型游标的 `invalid_cursor`；
+- 未传 `as_of` 时汇总与列表都返回当前 UTC 日期。
 
-合计 7 + 7 + 9 + 5 = 28 例。任何 1 例失败即整体判分器非零退出。
+合计 10 + 8 + 10 + 7 = 35 例。任何 1 例失败即整体判分器非零退出。
 
 ## 6. 复现命令
 
 本机基线实测：
 
-- PostgreSQL 17.6，`127.0.0.1:5433`；
+- 运行入口 `bash run.sh` / `powershell -File run.ps1` 自动创建或复用 `.venv` 并安装 [requirements.txt](requirements.txt)；
+  默认用本机 PostgreSQL 17 服务端可执行文件（`initdb`/`pg_ctl`）在临时目录初始化并启动隔离集群，
+  随机生成测试口令，命令结束后停止并清理，不依赖已运行的数据库实例；
+- PostgreSQL 17 服务端可执行文件需在 PATH、`PG_BIN_DIR` 或常见安装目录中可找到；
+  已有 PostgreSQL 的机器可设置 `PG_EXTERNAL=1` 并显式提供 `PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE`；
 - Python 3.10.11、Django 5.1.15、psycopg 3.3.11、pytest 9.2.0、pytest-django 4.11.1；
-- 在仓库根目录运行 `bash run.sh`（Windows 也可运行 `run.ps1`）。
+- 仓库与文档不含明文数据库口令；随机口令只在单次运行的内存和临时目录中存在。
 
-分支矩阵以 [EVIDENCE.md](EVIDENCE.md) 的原始输出为准：基线 19/28（9 失败），两个参考实现 28/28，
-三个规避样本各 26/28 且失败点各自对应预期缺陷。
+分支矩阵以 [EVIDENCE.md](EVIDENCE.md) 的原始输出为准：基线 26/35（9 失败），两个参考实现 35/35，
+`evade-1/2` 各 33/35，`evade-3/4` 各 32/35，且失败点各自对应预期缺陷。
 
 ## 7. 题目来源与授权
 
