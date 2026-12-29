@@ -1,4 +1,4 @@
-managed PostgreSQL 17.6 at 127.0.0.1:51908 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:64152 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -47,14 +47,14 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 
 ================================== FAILURES ===================================
 _ AccessPathPerformanceTests.test_summary_query_budget_with_six_hundred_invoices _
-verifier\test_performance.py:31: in test_summary_query_budget_with_six_hundred_invoices
+verifier\test_performance.py:33: in test_summary_query_budget_with_six_hundred_invoices
     self.assertLessEqual(
 E   AssertionError: 1622 not less than or equal to 6 : summary emitted 1622 SQL statements
 _ AccessPathPerformanceTests.test_summary_uses_set_based_invoice_aggregation __
-verifier\test_performance.py:46: in test_summary_uses_set_based_invoice_aggregation
+verifier\test_performance.py:52: in test_summary_uses_set_based_invoice_aggregation
     self.assertTrue(
-E   AssertionError: [] is not true : no SQL statement aggregated invoices in PostgreSQL
+E   AssertionError: [] is not true : no SQL statement performed set-based aggregation on invoices in PostgreSQL
 =========================== short test summary info ===========================
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices - AssertionError: 1622 not less than or equal to 6 : summary emitted 1622 SQL statements
-FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation - AssertionError: [] is not true : no SQL statement aggregated invoices in PostgreSQL
-======================== 2 failed, 34 passed in 5.60s =========================
+FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation - AssertionError: [] is not true : no SQL statement performed set-based aggregation on invoices in PostgreSQL
+======================== 2 failed, 34 passed in 5.32s =========================

@@ -1,28 +1,28 @@
 {
   "database": "ledgerlens_measure",
   "branch": "alt-ref",
-  "commit": "13c67ff39d537cc832d1131b086cd53d4cc66ec7",
+  "commit": "2b46722ddae7ac856b242b71863f58cbca5ac449",
   "measurements": {
     "summary_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 30.46
+      "elapsed_ms": 42.837
     },
     "list_first_page_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 2.847
+      "elapsed_ms": 3.424
     },
     "list_status_filter_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 1.92
+      "elapsed_ms": 2.807
     },
     "deep_pages_1_to_12": {
       "pages": 12,
       "page_size": 50,
       "last_page_sql_statements": 2,
-      "total_elapsed_ms": 23.377
+      "total_elapsed_ms": 36.467
     }
   }
 }

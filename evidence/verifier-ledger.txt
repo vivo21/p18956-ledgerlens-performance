@@ -1,9 +1,10 @@
-main	25bd9e74bcfafcb4a7ba65ea876873fccce76e77	exit=1	======================== 9 failed, 27 passed in 14.35s ========================
-solution-ref	044da969a9f5694daec548dfacaab0392315d7e4	exit=0	============================= 36 passed in 2.87s ==============================
-alt-ref	13c67ff39d537cc832d1131b086cd53d4cc66ec7	exit=0	============================= 36 passed in 2.22s ==============================
-evade-1	8f561d7140199dc16a1404894b37245f0f848f68	exit=1	======================== 2 failed, 34 passed in 5.60s =========================
-evade-2	93b8a3047354b4ef03e5482d23c20b7e0da784b8	exit=1	======================== 2 failed, 34 passed in 3.46s =========================
-evade-3	db0722c190dcc98df4ae6f702f805ca562d49336	exit=1	======================== 3 failed, 33 passed in 2.45s =========================
-evade-4	8eb013b054ceeb925b4e1fc8472be853ce74115b	exit=1	======================== 3 failed, 33 passed in 3.06s =========================
-evade-5	01ac149cb1d73742343e9b3dde170d3f2b20608e	exit=1	======================== 1 failed, 35 passed in 3.00s =========================
-evade-6	3d8d0ca54f226d5dff0fc4b0f70a457289214014	exit=1	======================== 1 failed, 35 passed in 2.93s =========================
+main	16de721aac1001eadba8e94b87f6949b87dcc7a4	exit=1	======================== 9 failed, 27 passed in 14.56s ========================
+solution-ref	76b2388dfdfda7e2459c17479fa08e4eb1e2fa38	exit=0	============================= 36 passed in 2.71s ==============================
+alt-ref	2b46722ddae7ac856b242b71863f58cbca5ac449	exit=0	============================= 36 passed in 2.23s ==============================
+evade-1	4b8951d25417d8cc7a22123b718b744334d74efa	exit=1	======================== 2 failed, 34 passed in 5.32s =========================
+evade-2	60cdef24ea8228be2370e73d17c1c08ed6c0f953	exit=1	======================== 2 failed, 34 passed in 3.52s =========================
+evade-3	8d00f4ad832f6269e1037e8c9674f7b0a6c0405c	exit=1	======================== 3 failed, 33 passed in 2.34s =========================
+evade-4	eb9ded37cdcbfb2ac6316dbf68ea773a0313b8ba	exit=1	======================== 3 failed, 33 passed in 2.78s =========================
+evade-5	abe91563a39ff1df678fd0660f363577508fbb92	exit=1	======================== 1 failed, 35 passed in 2.95s =========================
+evade-6	8ebec68c0203ebf2788297efe565299a32e20eaf	exit=1	======================== 1 failed, 35 passed in 29.65s ========================
+sum-space-ref	b358786d9af526c033b405f18a3fabc02d9c3593	exit=0	============================= 36 passed in 8.72s ==============================

@@ -1,4 +1,4 @@
-managed PostgreSQL 17.6 at 127.0.0.1:51897 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:64141 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -45,4 +45,4 @@ verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_a
 verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
 verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
 
-============================= 36 passed in 2.22s ==============================
+============================= 36 passed in 2.23s ==============================

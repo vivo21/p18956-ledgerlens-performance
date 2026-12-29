@@ -15,7 +15,8 @@
 - 插入新行后旧游标是否重复/漏行。
 
 不约束索引名字、SQL 是否用 ORM、游标编码格式或函数命名。`solution-ref` 与 `alt-ref`
-在模型索引名、汇总写法、列表 SQL 和游标编码上都不同，同一套 36 例均通过。
+在模型索引名、汇总写法、列表 SQL 和游标编码上都不同，`sum-space-ref` 把 `SUM(` 换成合法
+的 `SUM (`；三者都用同一套 36 例通过。
 
 ## 2. 夹具与独立性
 
@@ -66,7 +67,8 @@
 600 张发票的基线汇总为 1,622 条，列表首页为 86 条，深页为 206 条；两种正确实现分别是
 3/2/2 与 2/2/2。判分只用可重复的计数、计划节点、实际扫描行数和结果。
 
-`summary` 的额外聚合断言要求存在同时包含 `ledger_invoice` 与 `SUM(` 的语句，
+`summary` 的额外聚合断言要求存在同时包含 `ledger_invoice` 与集合聚合函数调用的语句，
+用正则 `\b(?:SUM|COUNT|AVG|MIN|MAX|FILTER)\s*\(` 识别，接受 `SUM (` 等合法空白写法，
 阻止“把全部发票一次读进 Python，用 SUM 在 Python 里算”的规避评分得满分。
 `status=open` 过滤页除计划断言外还检查 SQL 条数 ≤5，直接抓住 `evade-5` 的 42 条重算路径。
 `tie-demo` 让两家客户欠款相同并按 id 逆序插入，直接抓住 `evade-6` 的降序并列顺序。
@@ -88,10 +90,10 @@
 
 | 工单 AC | 证据 |
 |---|---|
-| 完整题：说明 + 初始 workspace + 参考解 + verifier | `README.md`、`TASK.md`、公开基线 `review-p18956`、`solution-ref`/`alt-ref`、`verifier/`、`evidence/` |
-| 独立启动、稳定复现 | `run.sh`/`run.ps1` → `verifier/run.py` 用 PostgreSQL 17 的 `initdb`/`pg_ctl` 自启动临时集群、创建库并 `--create-db`；`evidence/verifier-ledger.txt` 九分支输出；全新 clone 复验见 `SELF-CHECK.md` |
+| 完整题：说明 + 初始 workspace + 参考解 + verifier | 候选初始 workspace：`vivo21/p18956-ledgerlens-candidate`；本仓库为审查包：`README.md`、`TASK.md`、`solution-ref`/`alt-ref`/`sum-space-ref`、`verifier/`、`evidence/` |
+| 独立启动、稳定复现 | `run.sh`/`run.ps1` → `verifier/run.py` 用 PostgreSQL 17 的 `initdb`/`pg_ctl` 自启动临时集群、创建库并 `--create-db`；`evidence/verifier-ledger.txt` 十分支输出；全新 clone 复验见 `SELF-CHECK.md` |
 | verifier 覆盖功能/回归/正确性/性能 | 36 例：11 接口契约 + 8 分页/搜索 + 10 访问模式/规模准确性 + 7 参数边界 |
-| 不完整与规避不通过，不同正确实现均通过 | 基线 27/36；evade-1/2 各 34/36；evade-3/4 各 33/36；evade-5/6 各 35/36；solution-ref/alt-ref 各 36/36 |
+| 不完整与规避不通过，不同正确实现均通过 | 基线 27/36；evade-1/2 各 34/36；evade-3/4 各 33/36；evade-5/6 各 35/36；solution-ref/alt-ref/sum-space-ref 各 36/36 |
 | 来源与授权 | `SOURCES.md`、`LICENSE`、`requirements.txt`、`evidence/versions.txt` |
 
 ## 5. 独立复核清单
@@ -101,7 +103,7 @@
 1. 不设置外部 PG、运行 `verifier/run.py`，确认它自行启动 PostgreSQL 17 并在 `solution-ref`/`alt-ref` 上让 36 例全过；
 2. 在公开基线上确认至少 9 例失败，并逐条核对失败点与 `TASK.md` 的缺陷描述；
 3. 自建 5 个夹具没有覆盖的输入，例如 `as_of` 为闰日、跨币种 workspace、`page_size=1` 连翻 4,000 行、`q` 的混合转义组合、空 workspace；
-4. 核对 `pg_index`/`EXPLAIN` 断言不是自证，`SUM(` 断言不能用 Python 求和绕过；
+4. 核对 `pg_index`/`EXPLAIN` 断言不是自证，集合聚合检查不能被纯 Python 求和绕过，也不能误杀 `SUM (`；
 5. 核对 `SOURCES.md` 与 `requirements.txt`、`evidence/versions.txt` 一致，抽查依赖许可证；
 6. 把结论写入独立审查文件并由工作台记录；作者不代填工程师复核签署。
 

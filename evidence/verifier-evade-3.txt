@@ -1,4 +1,4 @@
-managed PostgreSQL 17.6 at 127.0.0.1:51994 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:64171 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -120,4 +120,4 @@ First extra element 4:
 
 - [6, 14, 5, 10, 4, 12, 8, 11, 3, 2, 7, 9, 13, 1]
 + [6, 12, 2, 9]
-======================== 3 failed, 33 passed in 2.45s =========================
+======================== 3 failed, 33 passed in 2.34s =========================

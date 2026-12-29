@@ -1,0 +1,43 @@
+Candidate repository: https://github.com/vivo21/p18956-ledgerlens-candidate
+Anonymous clone command: git -c credential.helper= clone --depth 1 --branch main https://github.com/vivo21/p18956-ledgerlens-candidate.git <dir>
+clone HEAD: 65e5dae1837fbe97c62443544566fc22b19140db
+git ls-remote --heads origin:
+65e5dae1837fbe97c62443544566fc22b19140db	refs/heads/main
+git branch -a in clone:
+* main
+  remotes/origin/main
+git ls-files count: 33
+git ls-files:
+.gitattributes
+.gitignore
+LICENSE
+README.md
+TASK.md
+ledger/__init__.py
+ledger/api.py
+ledger/apps.py
+ledger/management/__init__.py
+ledger/management/commands/__init__.py
+ledger/management/commands/seed_demo.py
+ledger/migrations/0001_initial.py
+ledger/migrations/__init__.py
+ledger/models.py
+ledger/urls.py
+ledgerlens/__init__.py
+ledgerlens/settings.py
+ledgerlens/urls.py
+ledgerlens/wsgi.py
+manage.py
+pytest.ini
+requirements.txt
+run.ps1
+run.sh
+verifier/__init__.py
+verifier/measure.py
+verifier/pgruntime.py
+verifier/run.py
+verifier/support.py
+verifier/test_contract.py
+verifier/test_pagination.py
+verifier/test_performance.py
+verifier/test_robustness.py

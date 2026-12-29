@@ -1,4 +1,4 @@
-managed PostgreSQL 17.6 at 127.0.0.1:52023 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:64188 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -47,9 +47,9 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 
 ================================== FAILURES ===================================
 _ AccessPathPerformanceTests.test_status_filtered_plan_uses_invoice_index_without_sequential_scan _
-verifier\test_performance.py:138: in test_status_filtered_plan_uses_invoice_index_without_sequential_scan
+verifier\test_performance.py:144: in test_status_filtered_plan_uses_invoice_index_without_sequential_scan
     self.assertLessEqual(
 E   AssertionError: 42 not less than or equal to 5 : status-filtered list emitted 42 SQL statements
 =========================== short test summary info ===========================
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan - AssertionError: 42 not less than or equal to 5 : status-filtered list emitted 42 SQL statements
-======================== 1 failed, 35 passed in 3.00s =========================
+======================== 1 failed, 35 passed in 2.95s =========================
