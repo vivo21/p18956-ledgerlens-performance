@@ -1,8 +1,8 @@
-# 自查报告（执行方 P3–P5 第 2 轮；R1 冻结前）— p18956 LedgerLens
+# 自查报告（执行方 P3–P5 第 3 轮；R1 冻结前）— p18956 LedgerLens
 
-生成时仓库 HEAD：`5e6451c4698586f1ed0b8312e5b8f72294dd96f2`（本报告之后只增补克隆/清单类证据文档）。 本轮没有向平台 `POST solution`，也没有推送交付仓库的远程 `main`。
+生成时仓库 HEAD：`5b4fa8bfdf46d099c87d112990f3359f588b41c8`（本报告之后只增补克隆/清单类证据文档）。 本轮没有向平台 `POST solution`，也没有推送交付仓库的远程 `main`。
 
-结论：**执行方第 2 轮修复与八道闸门适用项已完成，仍等待独立交叉验证。**独立审查第 1 轮为 fail；本报告只记录修改、命令、输出与仍未闭环的事项，不把下一轮审查结论提前写入。
+结论：**执行方第 3 轮修复与八道闸门适用项已完成，仍等待独立交叉验证。**独立审查第 2 轮为 fail；本报告只记录修改、命令、输出与仍未闭环的事项。
 
 ## 0. 任务与 API 事实回读
 
@@ -13,7 +13,7 @@
 - `status`：`in_progress`；`escrow_status`：`funded`；`escrow_amount`：`7885`；`bounty_type`：`escrowed`。
 - `delivery_channel`：`platform_only`；`delivery_workspace_status`：`none`；`repo_access_method`：`none`；`repo_visibility`：`public`。
 - `max_rework_rounds`：`3`；`rework_count`：`0`；`knowledge_ratio`：`10`；`knowledge_status`：`none`。
-- 本轮只做了只读 GET；没有调用 `/solution`、`/messages`、`/bid`、认领、放弃、取消、知识包提交或任何改变订单状态的 API。
+- 本轮只做只读 GET；没有调用 `/solution`、`/messages`、`/bid`、认领、放弃、取消、知识包提交或任何改变订单状态的 API。
 
 ### 0.1 工单验收标准原文（五条）
 
@@ -25,31 +25,30 @@
 5. 附来源与授权说明。
 ```
 
-## 1. 第 1 轮缺陷逐条处置
+## 1. 第 2 轮缺陷逐条处置
 
 | 缺陷 | 本轮处置 | 可复现证据 |
 |---|---|---|
-| D1 高：多笔收款/退款被 MIN 绕过 | 小夹具新增 `multi-demo` 多笔收款/退款与 UTC 边界；`perf-600` 每张有效发票改为 2 笔收款 + 2 笔退款；新增 3 个逐字段字面断言；新增 `evade-4`（MIN 代替 SUM） | `verifier/support.py`、`verifier/test_contract.py`、`verifier/test_performance.py`；`evade-4` 在 35 例中 3 失败、32 通过 |
-| D2 中：游标绑定、非法游标、void+overdue、缺省 as_of、反斜杠未覆盖 | 扩展游标绑定断言为 status/overdue/q/as_of；新增多种损坏/错版本/错类型游标；新增 void + overdue、缺省 UTC 日期、反斜杠混合字面搜索；TASK 明确写入反斜杠规则 | `verifier/test_pagination.py`、`verifier/test_robustness.py`、`verifier/test_contract.py`、`TASK.md` §2.2/§2.4/§5 |
-| D3 中：PostgreSQL 不能自启动 | `verifier/run.py` 默认用 `initdb`/`pg_ctl` 在临时目录启动隔离 PostgreSQL 17，随机口令、运行结束停止；`PG_EXTERNAL=1` 可切换已有实例 | `verifier/pgruntime.py`、`verifier/run.py`；`PGPORT=5998` 无预启动服务时 35 passed |
-| D4 中：工程师独立复核记录缺失 | 执行方不能自签；D1/D2/D3 修复后由独立审查代理复跑、出具下一轮结论并将报告纳入可访问交付说明 | 留给工作台独立审查流程；本轮不声称 AC3 已满足 |
-| D5 低：明文数据库口令 | 移除 settings/run/measure/SOURCES 中的默认口令；每次运行的集群口令随机生成；新增 `scripts/content_gate.py` 扫描 `PGPASSWORD` 字面量及旧口令模式 | `scripts/content_gate.py`、`SOURCES.md`、`evidence/content-gate.txt`；扫描命中 0 |
-| D6 低：历史 SHA/分支表述不清 | README 增加提交与证据映射表，明确 `main` 仅本地、远程默认 `review-p18956`；EVIDENCE 逐项标注证据生成 commit；不再把不存在的远程 `main` 当作可 checkout 分支 | `README.md` 分支表与提交映射、`EVIDENCE.md` §1/§6 |
+| D7 高：status 过滤页 SQL 预算未断言 | 在已有 `status=open&page_size=20` 捕获块内增加 `len(captured.captured_queries) <= 5`，保留计划断言；新增 evade-5，只在 status 非空时逐行重算 Payment/Refund | `evade-5` 1 failed/35 passed，报错 42 条 SQL；solution-ref/alt-ref 36/36 |
+| D8 中：top_customers 并列顺序未覆盖 | `tie-demo`：两位客户 id 10/11 各欠 50000、按 id 逆序插入；新增完整字面汇总断言按 `customer_id ASC`；新增 evade-6 把 SQL 改为 `customer_id DESC` | `evade-6` 1 failed/35 passed；solution-ref/alt-ref 36/36 |
+| D9 低：content_gate 写死作者路径 | 改为 `--agent-env` / `CLAWHUNT_AGENT_ENV` / `~/.clawhunt/agent.env`；路径或 key 不存在时输出 `key_check=skipped` 且 exit 1，不输出 0 | `evidence/content-gate.txt` 为 checked 且 0 命中；`evidence/content-gate-skipped.txt` 为 skipped、exit 1 |
+
+第 1 轮 D1/D2/D3/D5/D6 的修复继续保留：multi-demo 与 perf-600 多笔求和、游标绑定、非法游标、void+overdue、缺省 UTC、反斜杠字面搜索、PostgreSQL 自启动、无明文口令、提交映射均仍由 36 例与证据覆盖。
 
 ## 2. 八道闸门结论
 
 | 闸门 | 结论 | 证据 |
 |---|---|---|
-| 4.1 内容与规格 | 通过 | `TASK.md` §2–§3 与 35 例逐条对应；覆盖空集、多笔求和、UTC 多笔边界、负数余额、100 字符边界、反斜杠/通配符字面量 |
-| 4.2 交付物逐项对照 | 通过 | 任务说明、初始 workspace、两套参考解、verifier、来源/授权均有实体文件 |
-| 4.3 证据覆盖 | 适用范围内通过 | 本题是 Django 后端题，无界面/抽屉/弹窗控件；接口主路径、错误、空态、多笔多日期、超长/非法参数、并发插入下的游标均由 35 例覆盖 |
-| 4.4 测试有效性 | 通过 | 基线 9 红；evade-1/2 各 2 红；evade-3/4 各 3 红；MIN 变体在新增求和测试失败；两条正确实现 35/35；期望值含人工字面量和独立 SQL/Python oracle |
-| 4.5 真实输入验证 | 通过（自建题包口径） | 18 张小夹具 + 4,600 行规模夹具、独立 PostgreSQL oracle、确定性 seed 两次业务校验和相同；不借第三方语料，原因与边界见 §8 |
-| 4.6 仓库与可访问性 | 通过 | 公开默认分支 `review-p18956`、无远程 main；匿名 HTTPS clone；全新目录补丁复验；最终 HEAD 的清单/链接结果由交接版追加 |
-| 4.7 自述一致性 | 通过 | README/TASK/EVIDENCE 的 35 例、失败数、版本和变体 SHA 已回读 `evidence/verifier-*.txt`、`measure-*.json`、`versions.txt`；历史证据 commit 有映射表 |
-| 4.8 经济动作 | 通过（待宿主动作） | 已确认 deadline、escrow、delivery_channel、rework 上限；净收益与分享提醒见 §7；知识包未擅发 |
+| 4.1 内容与规格 | 通过 | `TASK.md` §2–§3 与 36 例逐条对应；新增 status 过滤页 SQL 预算与 top_customers 并列测试 |
+| 4.2 交付物逐项对照 | 通过 | 任务说明、初始 workspace、两套参考解、verifier、来源/授权齐全 |
+| 4.3 证据覆盖 | 适用范围内通过 | 后端题无界面控件；接口主路径、错误、空态、多笔/多日期、超长/非法参数、并发插入下的游标、status 预算与并列排序由 36 例覆盖 |
+| 4.4 测试有效性 | 通过 | 基线 9 红；evade-1/2 各 2 红；evade-3/4 各 3 红；evade-5/6 各 1 红；两条正确实现 36/36；D7/D8 均由真实突变体反向验证 |
+| 4.5 真实输入验证 | 通过（自建题包口径） | 20 张小型夹具 + 4,600 行规模夹具、独立 PostgreSQL oracle；不借第三方语料，原因与边界见 §8 |
+| 4.6 仓库与可访问性 | 通过 | 公开默认分支 `review-p18956`、无远程 main；匿名 HTTPS clone；全新目录六补丁复验；最终 HEAD 清单/链接由交接版追加 |
+| 4.7 自述一致性 | 通过 | README/TASK/EVIDENCE 的 36 例、失败数、版本和变体 SHA 回读 `evidence/verifier-*.txt`、`measure-*.json`、`versions.txt` |
+| 4.8 经济动作 | 通过（待宿主动作） | deadline、escrow、delivery_channel、rework 上限已确认；净收益与分享提醒见 §7；知识包未擅发 |
 
-## 3. 七个分支最终判分（§4.4 / §4.7）
+## 3. 九个分支最终判分（§4.4 / §4.7）
 
 执行命令（每个分支都在真实 checkout 上）：
 
@@ -58,33 +57,37 @@ git checkout <branch>
 python verifier/run.py 2>&1 | tee <branch-output.txt>
 ```
 
-`run.py` 先用 `verifier/pgruntime.py` 启动隔离 PostgreSQL 17，再执行 `pytest -p no:cacheprovider --create-db -vv --tb=short`；每次删除重建测试库。
+`run.py` 先用 `verifier/pgruntime.py` 启动隔离 PostgreSQL 17，再执行 `pytest -p no:cacheprovider --create-db -vv --tb=short`。
 | 分支 | commit | 结果 |
 |---|---|---|
-| `main` | `5e6451c4698586f1ed0b8312e5b8f72294dd96f2` | 9 失败 / 26 通过（35） |
-| `solution-ref` | `4af9b2477f14b39cc89893a5a36329cf06723102` | 35 passed |
-| `alt-ref` | `07291492f657a60f4f929750d41189092c198545` | 35 passed |
-| `evade-1` | `23d92249874521b39e09fd5769ca625ce4f996e1` | 2 failed / 33 passed |
-| `evade-2` | `63505b1a58a6fd1677253bba21791e9bf8f0e873` | 2 failed / 33 passed |
-| `evade-3` | `b7e952e305f2e82bf18bd0f5d875f04599058b1f` | 3 failed / 32 passed |
-| `evade-4` | `cd62bd96091cf1a5aeebe0100c584b5c05c59877` | 3 failed / 32 passed |
+| `main` | `5b4fa8bfdf46d099c87d112990f3359f588b41c8` | 9 failed / 27 passed |
+| `solution-ref` | `044da969a9f5694daec548dfacaab0392315d7e4` | 36 passed |
+| `alt-ref` | `13c67ff39d537cc832d1131b086cd53d4cc66ec7` | 36 passed |
+| `evade-1` | `8f561d7140199dc16a1404894b37245f0f848f68` | 2 failed / 34 passed |
+| `evade-2` | `93b8a3047354b4ef03e5482d23c20b7e0da784b8` | 2 failed / 34 passed |
+| `evade-3` | `db0722c190dcc98df4ae6f702f805ca562d49336` | 3 failed / 33 passed |
+| `evade-4` | `8eb013b054ceeb925b4e1fc8472be853ce74115b` | 3 failed / 33 passed |
+| `evade-5` | `01ac149cb1d73742343e9b3dde170d3f2b20608e` | 1 failed / 35 passed |
+| `evade-6` | `3d8d0ca54f226d5dff0fc4b0f70a457289214014` | 1 failed / 35 passed |
 
 机器可读汇总：
 
 ```text
-main	e21bd66a94250de1f69fe80a24ab1dcd84f14e68	exit=1	======================== 9 failed, 26 passed in 15.09s ========================
-solution-ref	4af9b2477f14b39cc89893a5a36329cf06723102	exit=0	============================= 35 passed in 3.10s ==============================
-alt-ref	07291492f657a60f4f929750d41189092c198545	exit=0	============================= 35 passed in 3.42s ==============================
-evade-1	23d92249874521b39e09fd5769ca625ce4f996e1	exit=1	======================== 2 failed, 33 passed in 5.68s =========================
-evade-2	63505b1a58a6fd1677253bba21791e9bf8f0e873	exit=1	======================== 2 failed, 33 passed in 3.57s =========================
-evade-3	b7e952e305f2e82bf18bd0f5d875f04599058b1f	exit=1	======================== 3 failed, 32 passed in 2.50s =========================
-evade-4	cd62bd96091cf1a5aeebe0100c584b5c05c59877	exit=1	======================== 3 failed, 32 passed in 3.22s =========================
+main	25bd9e74bcfafcb4a7ba65ea876873fccce76e77	exit=1	======================== 9 failed, 27 passed in 14.35s ========================
+solution-ref	044da969a9f5694daec548dfacaab0392315d7e4	exit=0	============================= 36 passed in 2.87s ==============================
+alt-ref	13c67ff39d537cc832d1131b086cd53d4cc66ec7	exit=0	============================= 36 passed in 2.22s ==============================
+evade-1	8f561d7140199dc16a1404894b37245f0f848f68	exit=1	======================== 2 failed, 34 passed in 5.60s =========================
+evade-2	93b8a3047354b4ef03e5482d23c20b7e0da784b8	exit=1	======================== 2 failed, 34 passed in 3.46s =========================
+evade-3	db0722c190dcc98df4ae6f702f805ca562d49336	exit=1	======================== 3 failed, 33 passed in 2.45s =========================
+evade-4	8eb013b054ceeb925b4e1fc8472be853ce74115b	exit=1	======================== 3 failed, 33 passed in 3.06s =========================
+evade-5	01ac149cb1d73742343e9b3dde170d3f2b20608e	exit=1	======================== 1 failed, 35 passed in 3.00s =========================
+evade-6	3d8d0ca54f226d5dff0fc4b0f70a457289214014	exit=1	======================== 1 failed, 35 passed in 2.93s =========================
 ```
 
 ### 3.main 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:63760 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:51857 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -92,38 +95,39 @@ rootdir: D:\ClawHunt\deliverables\p18956-ledgerlens-performance
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted FAILED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows FAILED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset FAILED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist FAILED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace FAILED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist FAILED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan FAILED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted FAILED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows FAILED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset FAILED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist FAILED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace FAILED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist FAILED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan FAILED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices FAILED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation FAILED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
@@ -145,7 +149,7 @@ E   + [10, 4, 12]
 _ AccessPathPerformanceTests.test_deep_page_plan_scans_at_most_sixty_invoice_rows _
 verifier\test_performance.py:98: in test_deep_page_plan_scans_at_most_sixty_invoice_rows
     self.assertNotEqual(node["Node Type"], "Seq Scan", f"seq scan in plan: {root}")
-E   AssertionError: 'Seq Scan' == 'Seq Scan' : seq scan in plan: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 321.5, 'Total Cost': 321.63, 'Plan Rows': 51, 'Plan Width': 68, 'Actual Startup Time': 1.294, 'Actual Total Time': 1.298, 'Actual Rows': 51, 'Actual Loops': 1, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 320.12, 'Total Cost': 330.12, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 1.267, 'Actual Total Time': 1.283, 'Actual Rows': 601, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 182, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Seq Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.0, 'Total Cost': 115.5, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.052, 'Actual Total Time': 0.529, 'Actual Rows': 4000, 'Actual Loops': 1, 'Filter': '(workspace_id = 4)', 'Rows Removed by Filter': 600, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
+E   AssertionError: 'Seq Scan' == 'Seq Scan' : seq scan in plan: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 321.5, 'Total Cost': 321.63, 'Plan Rows': 51, 'Plan Width': 68, 'Actual Startup Time': 1.334, 'Actual Total Time': 1.338, 'Actual Rows': 51, 'Actual Loops': 1, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 320.12, 'Total Cost': 330.12, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 1.306, 'Actual Total Time': 1.325, 'Actual Rows': 601, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 182, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Seq Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.0, 'Total Cost': 115.5, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.052, 'Actual Total Time': 0.568, 'Actual Rows': 4000, 'Actual Loops': 1, 'Filter': '(workspace_id = 4)', 'Rows Removed by Filter': 600, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
 _ AccessPathPerformanceTests.test_deep_page_query_count_does_not_grow_with_offset _
 verifier\test_performance.py:79: in test_deep_page_query_count_does_not_grow_with_offset
     self.assertLessEqual(
@@ -163,9 +167,9 @@ verifier\test_performance.py:121: in test_payment_and_refund_index_prefixes_exis
     self.assertTrue(
 E   AssertionError: False is not true : missing (invoice_id, paid_at) prefix in [('ledger_payment_invoice_id_9c248046', ['invoice_id']), ('ledger_payment_pkey', ['id'])]
 _ AccessPathPerformanceTests.test_status_filtered_plan_uses_invoice_index_without_sequential_scan _
-verifier\test_performance.py:141: in test_status_filtered_plan_uses_invoice_index_without_sequential_scan
-    self.assertFalse(
-E   AssertionError: True is not false : status-filtered list still sorts: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 46.41, 'Total Cost': 46.46, 'Plan Rows': 21, 'Plan Width': 68, 'Actual Startup Time': 0.146, 'Actual Total Time': 0.148, 'Actual Rows': 21, 'Actual Loops': 1, 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 46.41, 'Total Cost': 47.81, 'Plan Rows': 561, 'Plan Width': 68, 'Actual Startup Time': 0.146, 'Actual Total Time': 0.147, 'Actual Rows': 21, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 30, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Forward', 'Index Name': 'ledger_invoice_workspace_id_815a6044', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 31.28, 'Plan Rows': 561, 'Plan Width': 68, 'Actual Startup Time': 0.01, 'Actual Total Time': 0.096, 'Actual Rows': 300, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 3)', 'Rows Removed by Index Recheck': 0, 'Filter': "((status)::text = 'open'::text)", 'Rows Removed by Filter': 300, 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
+verifier\test_performance.py:138: in test_status_filtered_plan_uses_invoice_index_without_sequential_scan
+    self.assertLessEqual(
+E   AssertionError: 86 not less than or equal to 5 : status-filtered list emitted 86 SQL statements
 _ AccessPathPerformanceTests.test_summary_query_budget_with_six_hundred_invoices _
 verifier\test_performance.py:31: in test_summary_query_budget_with_six_hundred_invoices
     self.assertLessEqual(
@@ -183,21 +187,21 @@ First differing element 0:
 
 - [5, 10, 4]
 + [10, 4, 12]
-FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows - AssertionError: 'Seq Scan' == 'Seq Scan' : seq scan in plan: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 321.5, 'Total Cost': 321.63, 'Plan Rows': 51, 'Plan Width': 68, 'Actual Startup Time': 1.294, 'Actual Total Time': 1.298, 'Actual Rows': 51, 'Actual Loops': 1, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 320.12, 'Total Cost': 330.12, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 1.267, 'Actual Total Time': 1.283, 'Actual Rows': 601, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 182, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Seq Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.0, 'Total Cost': 115.5, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.052, 'Actual Total Time': 0.529, 'Actual Rows': 4000, 'Actual Loops': 1, 'Filter': '(workspace_id = 4)', 'Rows Removed by Filter': 600, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
+FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows - AssertionError: 'Seq Scan' == 'Seq Scan' : seq scan in plan: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 321.5, 'Total Cost': 321.63, 'Plan Rows': 51, 'Plan Width': 68, 'Actual Startup Time': 1.334, 'Actual Total Time': 1.338, 'Actual Rows': 51, 'Actual Loops': 1, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 320.12, 'Total Cost': 330.12, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 1.306, 'Actual Total Time': 1.325, 'Actual Rows': 601, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 182, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Seq Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.0, 'Total Cost': 115.5, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.052, 'Actual Total Time': 0.568, 'Actual Rows': 4000, 'Actual Loops': 1, 'Filter': '(workspace_id = 4)', 'Rows Removed by Filter': 600, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset - AssertionError: 206 not less than or equal to 5 : deep page emitted more than five SQL statements: [206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206]
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist - AssertionError: False is not true : missing (workspace_id, due_on, id) prefix in [('ledger_invoice_customer_id_0ef025d2', ['customer_id']), ('ledger_invoice_pkey', ['id']), ('ledger_invoice_workspace_id_815a6044', ['workspace_id']), ('uniq_invoice_number_per_workspace', ['workspace_id', 'number'])]
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace - AssertionError: 86 not less than or equal to 5 : invoice page emitted 86 SQL statements
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist - AssertionError: False is not true : missing (invoice_id, paid_at) prefix in [('ledger_payment_invoice_id_9c248046', ['invoice_id']), ('ledger_payment_pkey', ['id'])]
-FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan - AssertionError: True is not false : status-filtered list still sorts: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 46.41, 'Total Cost': 46.46, 'Plan Rows': 21, 'Plan Width': 68, 'Actual Startup Time': 0.146, 'Actual Total Time': 0.148, 'Actual Rows': 21, 'Actual Loops': 1, 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 46.41, 'Total Cost': 47.81, 'Plan Rows': 561, 'Plan Width': 68, 'Actual Startup Time': 0.146, 'Actual Total Time': 0.147, 'Actual Rows': 21, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 30, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Forward', 'Index Name': 'ledger_invoice_workspace_id_815a6044', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 31.28, 'Plan Rows': 561, 'Plan Width': 68, 'Actual Startup Time': 0.01, 'Actual Total Time': 0.096, 'Actual Rows': 300, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 3)', 'Rows Removed by Index Recheck': 0, 'Filter': "((status)::text = 'open'::text)", 'Rows Removed by Filter': 300, 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
+FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan - AssertionError: 86 not less than or equal to 5 : status-filtered list emitted 86 SQL statements
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices - AssertionError: 1622 not less than or equal to 6 : summary emitted 1622 SQL statements
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation - AssertionError: [] is not true : no SQL statement aggregated invoices in PostgreSQL
-======================== 9 failed, 26 passed in 15.09s ========================
+======================== 9 failed, 27 passed in 14.35s ========================
 ```
 
 ### 3.solution-ref 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:51782 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:51884 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -205,51 +209,52 @@ rootdir: D:\ClawHunt\deliverables\p18956-ledgerlens-performance
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
 verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
 verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
 
-============================= 35 passed in 3.10s ==============================
+============================= 36 passed in 2.87s ==============================
 ```
 
 ### 3.alt-ref 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:53983 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:51897 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -257,51 +262,52 @@ rootdir: D:\ClawHunt\deliverables\p18956-ledgerlens-performance
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
 verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
 verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
 
-============================= 35 passed in 3.42s ==============================
+============================= 36 passed in 2.22s ==============================
 ```
 
 ### 3.evade-1 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:57136 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:51908 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -309,38 +315,39 @@ rootdir: D:\ClawHunt\deliverables\p18956-ledgerlens-performance
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices FAILED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation FAILED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
@@ -359,13 +366,13 @@ E   AssertionError: [] is not true : no SQL statement aggregated invoices in Pos
 =========================== short test summary info ===========================
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices - AssertionError: 1622 not less than or equal to 6 : summary emitted 1622 SQL statements
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation - AssertionError: [] is not true : no SQL statement aggregated invoices in PostgreSQL
-======================== 2 failed, 33 passed in 5.68s =========================
+======================== 2 failed, 34 passed in 5.60s =========================
 ```
 
 ### 3.evade-2 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:57187 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:51974 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -373,38 +380,39 @@ rootdir: D:\ClawHunt\deliverables\p18956-ledgerlens-performance
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted FAILED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows FAILED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted FAILED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows FAILED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
@@ -426,7 +434,7 @@ E   + [10, 4, 12]
 _ AccessPathPerformanceTests.test_deep_page_plan_scans_at_most_sixty_invoice_rows _
 verifier\test_performance.py:99: in test_deep_page_plan_scans_at_most_sixty_invoice_rows
     self.assertLessEqual(
-E   AssertionError: 601 not less than or equal to 60 : deep page scanned too many invoice rows: {'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Backward', 'Index Name': 'inv_ws_due_id_idx', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 310.16, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.007, 'Actual Total Time': 0.159, 'Actual Rows': 601, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 4)', 'Rows Removed by Index Recheck': 0, 'Shared Hit Blocks': 611, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}
+E   AssertionError: 601 not less than or equal to 60 : deep page scanned too many invoice rows: {'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Backward', 'Index Name': 'inv_ws_due_id_idx', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 310.16, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.007, 'Actual Total Time': 0.158, 'Actual Rows': 601, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 4)', 'Rows Removed by Index Recheck': 0, 'Shared Hit Blocks': 611, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}
 =========================== short test summary info ===========================
 FAILED verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted - AssertionError: Lists differ: [5, 10, 4] != [10, 4, 12]
 
@@ -436,14 +444,14 @@ First differing element 0:
 
 - [5, 10, 4]
 + [10, 4, 12]
-FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows - AssertionError: 601 not less than or equal to 60 : deep page scanned too many invoice rows: {'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Backward', 'Index Name': 'inv_ws_due_id_idx', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 310.16, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.007, 'Actual Total Time': 0.159, 'Actual Rows': 601, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 4)', 'Rows Removed by Index Recheck': 0, 'Shared Hit Blocks': 611, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}
-======================== 2 failed, 33 passed in 3.57s =========================
+FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows - AssertionError: 601 not less than or equal to 60 : deep page scanned too many invoice rows: {'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Backward', 'Index Name': 'inv_ws_due_id_idx', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 310.16, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.007, 'Actual Total Time': 0.158, 'Actual Rows': 601, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 4)', 'Rows Removed by Index Recheck': 0, 'Shared Hit Blocks': 611, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}
+======================== 2 failed, 34 passed in 3.46s =========================
 ```
 
 ### 3.evade-3 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:57263 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:51994 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -451,38 +459,39 @@ rootdir: D:\ClawHunt\deliverables\p18956-ledgerlens-performance
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal FAILED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character FAILED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character FAILED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal FAILED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character FAILED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character FAILED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
@@ -564,13 +573,13 @@ First extra element 4:
 
 - [6, 14, 5, 10, 4, 12, 8, 11, 3, 2, 7, 9, 13, 1]
 + [6, 12, 2, 9]
-======================== 3 failed, 32 passed in 2.50s =========================
+======================== 3 failed, 33 passed in 2.45s =========================
 ```
 
 ### 3.evade-4 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:63818 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:52007 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -578,38 +587,39 @@ rootdir: D:\ClawHunt\deliverables\p18956-ledgerlens-performance
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly FAILED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly FAILED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight FAILED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums FAILED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight FAILED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums FAILED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
@@ -628,7 +638,7 @@ verifier\test_contract.py:296: in test_utc_cutoff_includes_last_microsecond_and_
 E   AssertionError: {'wor[187 chars]ts': 21000, 'refunded_cents': 800, 'outstandin[220 chars]00}]} != {'wor[187 chars]ts': 53000, 'refunded_cents': 2200, 'outstandi[221 chars]00}]}
 E   Diff is 1299 characters long. Set self.maxDiff to None to see it.
 _ AccessPathPerformanceTests.test_scale_summary_and_list_use_exact_multi_row_sums _
-verifier\test_performance.py:180: in test_scale_summary_and_list_use_exact_multi_row_sums
+verifier\test_performance.py:185: in test_scale_summary_and_list_use_exact_multi_row_sums
     self.assertEqual(
 E   AssertionError: {'wor[191 chars]ts': 22462080, 'refunded_cents': 183658, 'outs[510 chars]52}]} != {'wor[191 chars]ts': 44924280, 'refunded_cents': 459278, 'outs[507 chars]10}]}
 E   Diff is 2254 characters long. Set self.maxDiff to None to see it.
@@ -639,14 +649,136 @@ FAILED verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_i
 Diff is 1299 characters long. Set self.maxDiff to None to see it.
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums - AssertionError: {'wor[191 chars]ts': 22462080, 'refunded_cents': 183658, 'outs[510 chars]52}]} != {'wor[191 chars]ts': 44924280, 'refunded_cents': 459278, 'outs[507 chars]10}]}
 Diff is 2254 characters long. Set self.maxDiff to None to see it.
-======================== 3 failed, 32 passed in 3.22s =========================
+======================== 3 failed, 33 passed in 3.06s =========================
+```
+
+### 3.evade-5 原始输出（全文）
+
+```text
+managed PostgreSQL 17.6 at 127.0.0.1:52023 (temporary, random password, stopped after this command)
+============================= test session starts =============================
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
+django: version: 5.1.15, settings: ledgerlens.settings (from ini)
+rootdir: D:\ClawHunt\deliverables\p18956-ledgerlens-performance
+configfile: pytest.ini
+testpaths: verifier
+plugins: django-4.11.1
+collecting ... collected 36 items
+
+verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan FAILED [ 75%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
+verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
+verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
+verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
+verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
+verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
+
+================================== FAILURES ===================================
+_ AccessPathPerformanceTests.test_status_filtered_plan_uses_invoice_index_without_sequential_scan _
+verifier\test_performance.py:138: in test_status_filtered_plan_uses_invoice_index_without_sequential_scan
+    self.assertLessEqual(
+E   AssertionError: 42 not less than or equal to 5 : status-filtered list emitted 42 SQL statements
+=========================== short test summary info ===========================
+FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan - AssertionError: 42 not less than or equal to 5 : status-filtered list emitted 42 SQL statements
+======================== 1 failed, 35 passed in 3.00s =========================
+```
+
+### 3.evade-6 原始输出（全文）
+
+```text
+managed PostgreSQL 17.6 at 127.0.0.1:52079 (temporary, random password, stopped after this command)
+============================= test session starts =============================
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
+django: version: 5.1.15, settings: ledgerlens.settings (from ini)
+rootdir: D:\ClawHunt\deliverables\p18956-ledgerlens-performance
+configfile: pytest.ini
+testpaths: verifier
+plugins: django-4.11.1
+collecting ... collected 36 items
+
+verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending FAILED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
+verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
+verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
+verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
+verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
+verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
+
+================================== FAILURES ===================================
+_ SummaryAndListContractTests.test_top_customers_ties_break_by_customer_id_ascending _
+verifier\test_contract.py:372: in test_top_customers_ties_break_by_customer_id_ascending
+    self.assertEqual(
+E   AssertionError: {'wor[329 chars]d': 11, 'name': 'Tie A', 'outstanding_cents': [60 chars]00}]} != {'wor[329 chars]d': 10, 'name': 'Tie B', 'outstanding_cents': [60 chars]00}]}
+E   Diff is 848 characters long. Set self.maxDiff to None to see it.
+=========================== short test summary info ===========================
+FAILED verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending - AssertionError: {'wor[329 chars]d': 11, 'name': 'Tie A', 'outstanding_cents': [60 chars]00}]} != {'wor[329 chars]d': 10, 'name': 'Tie B', 'outstanding_cents': [60 chars]00}]}
+Diff is 848 characters long. Set self.maxDiff to None to see it.
+======================== 1 failed, 35 passed in 2.93s =========================
 ```
 
 ## 4. 验证有效性、期望值与反向验证（§4.4）
 
-1. **人工字面期望**：`test_contract.py` 的三组 atlas 汇总、列表字段、`multi-demo` 收款/退款总和 与 `2027-01-01` 边界是手工计算并写死的字典；`test_performance.py` 另写死 `perf-600` 的汇总字段与`q=INV-PERF-00101` 行。
-2. **独立 oracle**：`support.py` 用纯 Python 重建每张发票的 `paid/refunded/balance` 并排序；深页比对用独立 SQL `ORDER BY due_on DESC, id DESC`，不调用被测实现。
-3. **反向验证**：基线 9 失败；`evade-1` 被汇总条数与集合聚合抓住；`evade-2` 被插入后游标重复与深页 `Actual Rows=601` 抓住；`evade-3` 被 `q=%`/`q=_`/反斜杠字面搜索抓住；`evade-4` 被 3 个精确求和测试抓住。两套正确实现使用不同 SQL、不同索引名、不同游标编码，均 35/35。
+1. **人工字面期望**：atlas 三组汇总、multi-demo 多笔求和与次日边界、tie-demo 并列排序、perf-600 汇总与 `INV-PERF-00101` 行均为手工计算字面断言。
+2. **独立 oracle**：`support.py` 用纯 Python 重建每张发票的 `paid/refunded/balance` 并排序；深页用独立 SQL `ORDER BY due_on DESC, id DESC`，不调用被测实现。
+3. **反向验证**：基线 9 失败；evade-1 被汇总条数与集合聚合抓住；evade-2 被插入后游标重复与深页 `Actual Rows=601` 抓住；evade-3 被字面 LIKE 抓住；evade-4 被 3 个精确求和抓住；evade-5 被 status 过滤页 42 条 SQL 抓住；evade-6 被 top_customers 并列顺序抓住。
 4. **共享假设检查**：夹具由 verifier 直接插入既有表；断言只依赖 HTTP 响应、SQL 条数、PostgreSQL 计划/目录和独立数据。
 
 ## 5. 静态检查、种子稳定性、环境版本
@@ -655,7 +787,7 @@ Diff is 2254 characters long. Set self.maxDiff to None to see it.
 静态检查原始输出（全文）：
 
 ```text
-===== main e21bd66a94250de1f69fe80a24ab1dcd84f14e68 =====
+===== main 25bd9e74bcfafcb4a7ba65ea876873fccce76e77 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -665,7 +797,7 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== solution-ref 4af9b2477f14b39cc89893a5a36329cf06723102 =====
+===== solution-ref 044da969a9f5694daec548dfacaab0392315d7e4 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -675,7 +807,7 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== alt-ref 07291492f657a60f4f929750d41189092c198545 =====
+===== alt-ref 13c67ff39d537cc832d1131b086cd53d4cc66ec7 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -685,7 +817,7 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== evade-1 23d92249874521b39e09fd5769ca625ce4f996e1 =====
+===== evade-1 8f561d7140199dc16a1404894b37245f0f848f68 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -695,7 +827,7 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== evade-2 63505b1a58a6fd1677253bba21791e9bf8f0e873 =====
+===== evade-2 93b8a3047354b4ef03e5482d23c20b7e0da784b8 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -705,7 +837,7 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== evade-3 b7e952e305f2e82bf18bd0f5d875f04599058b1f =====
+===== evade-3 db0722c190dcc98df4ae6f702f805ca562d49336 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -715,7 +847,27 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== evade-4 cd62bd96091cf1a5aeebe0100c584b5c05c59877 =====
+===== evade-4 8eb013b054ceeb925b4e1fc8472be853ce74115b =====
+--- manage.py check ---
+System check identified no issues (0 silenced).
+exit=0
+--- manage.py makemigrations --check --dry-run ---
+No changes detected
+exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
+
+exit=0
+===== evade-5 01ac149cb1d73742343e9b3dde170d3f2b20608e =====
+--- manage.py check ---
+System check identified no issues (0 silenced).
+exit=0
+--- manage.py makemigrations --check --dry-run ---
+No changes detected
+exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
+
+exit=0
+===== evade-6 3d8d0ca54f226d5dff0fc4b0f70a457289214014 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -815,53 +967,54 @@ rootdir: D:\ClawHunt\deliverables\p18956-ledgerlens-performance
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
 verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
 verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
 
-============================= 35 passed in 2.85s ==============================
+============================= 36 passed in 2.93s ==============================
 ```
 
 ## 6. 真实输入、规模、性能路径（§4.5）
 
 本题是自写编程题包，没有购买/抓取第三方语料，也没有真实客户数据；替代验证是独立夹具与独立 PostgreSQL/Python oracle：
 
-- 小夹具：`atlas-demo` 14 张 + `multi-demo`/`search-demo` 6 张，含 2 笔收款与 2 笔退款、UTC 边界、void 带余额和反斜杠名称；
-- `perf-600`：600 张发票、20 个客户，540 张有效发票每张都有 2 笔收款与 2 笔退款；
+- 小夹具：`atlas-demo` 14 张 + `multi-demo`/`search-demo` 4 张 + `tie-demo` 2 张，共 20 张；
+- `perf-600`：600 张发票、20 个客户，540 张有效发票每张 2 笔收款 + 2 笔退款；
 - `deep-4000`：4,000 张发票，`page_size=50` 的第 12 页 OFFSET 扫描压力；
 - 旧实现 → 新实现的 SQL 差：汇总 1622→3（ORM）/2（CTE）；列表 86→2；深页 206→2；基线实际发票扫描 4000/601 行 vs 正确实现 51 行。
 
@@ -873,28 +1026,28 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 {
   "database": "ledgerlens_measure",
   "branch": "main",
-  "commit": "e21bd66a94250de1f69fe80a24ab1dcd84f14e68",
+  "commit": "25bd9e74bcfafcb4a7ba65ea876873fccce76e77",
   "measurements": {
     "summary_perf_600": {
       "status": 200,
       "sql_statements": 1622,
-      "elapsed_ms": 778.504
+      "elapsed_ms": 799.536
     },
     "list_first_page_perf_600": {
       "status": 200,
       "sql_statements": 86,
-      "elapsed_ms": 38.774
+      "elapsed_ms": 40.028
     },
     "list_status_filter_perf_600": {
       "status": 200,
       "sql_statements": 86,
-      "elapsed_ms": 38.716
+      "elapsed_ms": 39.536
     },
     "deep_pages_1_to_12": {
       "pages": 12,
       "page_size": 50,
       "last_page_sql_statements": 206,
-      "total_elapsed_ms": 1087.499
+      "total_elapsed_ms": 1116.143
     }
   }
 }
@@ -906,28 +1059,28 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 {
   "database": "ledgerlens_measure",
   "branch": "solution-ref",
-  "commit": "4af9b2477f14b39cc89893a5a36329cf06723102",
+  "commit": "044da969a9f5694daec548dfacaab0392315d7e4",
   "measurements": {
     "summary_perf_600": {
       "status": 200,
       "sql_statements": 3,
-      "elapsed_ms": 30.103
+      "elapsed_ms": 32.384
     },
     "list_first_page_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 5.64
+      "elapsed_ms": 6.243
     },
     "list_status_filter_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 4.164
+      "elapsed_ms": 4.289
     },
     "deep_pages_1_to_12": {
       "pages": 12,
       "page_size": 50,
       "last_page_sql_statements": 2,
-      "total_elapsed_ms": 62.045
+      "total_elapsed_ms": 75.543
     }
   }
 }
@@ -939,17 +1092,17 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 {
   "database": "ledgerlens_measure",
   "branch": "alt-ref",
-  "commit": "07291492f657a60f4f929750d41189092c198545",
+  "commit": "13c67ff39d537cc832d1131b086cd53d4cc66ec7",
   "measurements": {
     "summary_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 32.261
+      "elapsed_ms": 30.46
     },
     "list_first_page_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 3.097
+      "elapsed_ms": 2.847
     },
     "list_status_filter_perf_600": {
       "status": 200,
@@ -960,7 +1113,7 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
       "pages": 12,
       "page_size": 50,
       "last_page_sql_statements": 2,
-      "total_elapsed_ms": 23.319
+      "total_elapsed_ms": 23.377
     }
   }
 }
@@ -972,28 +1125,28 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 {
   "database": "ledgerlens_measure",
   "branch": "evade-1",
-  "commit": "23d92249874521b39e09fd5769ca625ce4f996e1",
+  "commit": "8f561d7140199dc16a1404894b37245f0f848f68",
   "measurements": {
     "summary_perf_600": {
       "status": 200,
       "sql_statements": 1622,
-      "elapsed_ms": 833.165
+      "elapsed_ms": 862.608
     },
     "list_first_page_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 5.512
+      "elapsed_ms": 5.111
     },
     "list_status_filter_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 4.849
+      "elapsed_ms": 4.423
     },
     "deep_pages_1_to_12": {
       "pages": 12,
       "page_size": 50,
       "last_page_sql_statements": 2,
-      "total_elapsed_ms": 63.757
+      "total_elapsed_ms": 70.735
     }
   }
 }
@@ -1005,28 +1158,28 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 {
   "database": "ledgerlens_measure",
   "branch": "evade-2",
-  "commit": "63505b1a58a6fd1677253bba21791e9bf8f0e873",
+  "commit": "93b8a3047354b4ef03e5482d23c20b7e0da784b8",
   "measurements": {
     "summary_perf_600": {
       "status": 200,
       "sql_statements": 3,
-      "elapsed_ms": 30.453
+      "elapsed_ms": 33.294
     },
     "list_first_page_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 6.094
+      "elapsed_ms": 6.898
     },
     "list_status_filter_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 4.295
+      "elapsed_ms": 4.26
     },
     "deep_pages_1_to_12": {
       "pages": 12,
       "page_size": 50,
       "last_page_sql_statements": 2,
-      "total_elapsed_ms": 71.38
+      "total_elapsed_ms": 75.852
     }
   }
 }
@@ -1038,28 +1191,28 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 {
   "database": "ledgerlens_measure",
   "branch": "evade-3",
-  "commit": "b7e952e305f2e82bf18bd0f5d875f04599058b1f",
+  "commit": "db0722c190dcc98df4ae6f702f805ca562d49336",
   "measurements": {
     "summary_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 29.111
+      "elapsed_ms": 31.376
     },
     "list_first_page_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 2.254
+      "elapsed_ms": 2.397
     },
     "list_status_filter_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 1.662
+      "elapsed_ms": 1.682
     },
     "deep_pages_1_to_12": {
       "pages": 12,
       "page_size": 50,
       "last_page_sql_statements": 2,
-      "total_elapsed_ms": 21.764
+      "total_elapsed_ms": 24.433
     }
   }
 }
@@ -1071,28 +1224,94 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 {
   "database": "ledgerlens_measure",
   "branch": "evade-4",
-  "commit": "cd62bd96091cf1a5aeebe0100c584b5c05c59877",
+  "commit": "8eb013b054ceeb925b4e1fc8472be853ce74115b",
   "measurements": {
     "summary_perf_600": {
       "status": 200,
       "sql_statements": 3,
-      "elapsed_ms": 30.915
+      "elapsed_ms": 29.734
     },
     "list_first_page_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 5.648
+      "elapsed_ms": 5.275
     },
     "list_status_filter_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 4.157
+      "elapsed_ms": 4.463
     },
     "deep_pages_1_to_12": {
       "pages": 12,
       "page_size": 50,
       "last_page_sql_statements": 2,
-      "total_elapsed_ms": 62.819
+      "total_elapsed_ms": 65.489
+    }
+  }
+}
+```
+
+`evade-5`：
+
+```json
+{
+  "database": "ledgerlens_measure",
+  "branch": "evade-5",
+  "commit": "01ac149cb1d73742343e9b3dde170d3f2b20608e",
+  "measurements": {
+    "summary_perf_600": {
+      "status": 200,
+      "sql_statements": 3,
+      "elapsed_ms": 30.737
+    },
+    "list_first_page_perf_600": {
+      "status": 200,
+      "sql_statements": 2,
+      "elapsed_ms": 6.826
+    },
+    "list_status_filter_perf_600": {
+      "status": 200,
+      "sql_statements": 42,
+      "elapsed_ms": 24.938
+    },
+    "deep_pages_1_to_12": {
+      "pages": 12,
+      "page_size": 50,
+      "last_page_sql_statements": 2,
+      "total_elapsed_ms": 65.328
+    }
+  }
+}
+```
+
+`evade-6`：
+
+```json
+{
+  "database": "ledgerlens_measure",
+  "branch": "evade-6",
+  "commit": "3d8d0ca54f226d5dff0fc4b0f70a457289214014",
+  "measurements": {
+    "summary_perf_600": {
+      "status": 200,
+      "sql_statements": 3,
+      "elapsed_ms": 30.911
+    },
+    "list_first_page_perf_600": {
+      "status": 200,
+      "sql_statements": 2,
+      "elapsed_ms": 5.7
+    },
+    "list_status_filter_perf_600": {
+      "status": 200,
+      "sql_statements": 2,
+      "elapsed_ms": 4.452
+    },
+    "deep_pages_1_to_12": {
+      "pages": 12,
+      "page_size": 50,
+      "last_page_sql_statements": 2,
+      "total_elapsed_ms": 62.324
     }
   }
 }
@@ -1107,21 +1326,21 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 
 ## 8. 已知取舍、覆盖边界与无法在本轮闭环的事项
 
-1. **独立工程师复核未在本会话发生**：AC3 的工程师独立设计复核只能由工作台独立审查代理完成；本轮已修复 D1/D2/D3/D5/D6，D4 要等下一轮独立复跑并出具通过结论，不能自签。
-2. **环境前提**：默认入口需要 PostgreSQL 17 的 `initdb`/`pg_ctl` 可执行文件（PATH、`PG_BIN_DIR` 或常见安装目录）；不再需要预启动的数据库实例、预建数据库或预知口令。没有内置 Docker 镜像；已有 PostgreSQL 可用 `PG_EXTERNAL=1` 与调用者提供的 `PG*` 环境变量接入。
-3. **判分边界**：断言 SQL 条数、集合聚合、索引前缀、`EXPLAIN ANALYZE` 扫描上限和结果；不拿毫秒作通过条件。
+1. **独立工程师复核第 3 轮尚未发生**：第 2 轮独立审查为 fail（D7/D8/D9）；本轮已修复三者并完成执行方自查，仍需独立审查代理第 3 轮复跑并出具通过结论。本轮不声称 AC3 已满足。
+2. **环境前提**：默认入口需要 PostgreSQL 17 的 `initdb`/`pg_ctl` 可执行文件（PATH、`PG_BIN_DIR` 或常见目录）；不需要预启动数据库、预建库或预知口令；`PG_EXTERNAL=1` 可接已有实例。
+3. **判分边界**：SQL 条数、集合聚合、索引前缀、`EXPLAIN ANALYZE` 扫描上限和结果参与断言；毫秒只作参考。
 4. **自建语料**：没有第三方公开语料/真实生产数据；客户名、邮箱、金额、日期全部合成。
-5. **查询范围**：本题不考鉴权、缓存层或写入并发；只读接口的边界与访问模式是全部范围。
-6. **种子重置**：`seed_demo --reset` 先删发票/客户再删 workspace；连续两次均 exit 0，排除代理 id 后的业务键 MD5 相同；代理 id 每次重置重新分配。
-7. **判分器反过拟合**：`status=open` 计划断言只要求无 Sort、无 Seq Scan 且目录有复合索引，不强制规划器必须选择某条索引；`invoices` 深页以真实扫描行数而非耗时判定。
-8. **D6 文档口径**：历史证据文件保留其生成时 commit，正文提供映射；最终公开 HEAD 由远程 `review-p18956` 与 `delivery.json` 的 `commit_sha` 回读。
+5. **查询范围**：不考鉴权、缓存层或写入并发；只读接口的边界与访问模式是全部范围。
+6. **凭证门禁**：不依赖本机用户名路径；无 `--agent-env`/`CLAWHUNT_AGENT_ENV` 或文件不存在时明确 `key_check=skipped` 并失败，禁词/前缀/口令模式/编码检查继续执行。
+7. **D7/D8 的实际突变体验证**：evade-5 只有 status 过滤路径逐行重算，42 条 SQL 被新断言拒绝；evade-6 只改 top_customers 的并列方向，被字面顺序断言拒绝。
 
 
 ## 9. 内容与凭证纪律
 
 ```text
 Content gate scan
-files_scanned=77
+files_scanned=86
+key_check=checked
 forbidden_word_hits=0
 exact_clawhunt_api_key_hits=0
 agent_key_prefix_hits=0
@@ -1136,78 +1355,118 @@ old_password_hits=[]
 encoding_hits=[]
 ```
 
-扫描结果已纳入 `scripts/content_gate.py`：禁词、ClawHunt API key 精确值、Agent key 前缀、`PGPASSWORD` 字面量、旧本地口令模式、CR/BOM 均为 0。
+缺失 agent.env 的反向验证：
+
+```text
+Content gate scan
+files_scanned=77
+key_check=skipped
+forbidden_word_hits=0
+exact_clawhunt_api_key_hits=skipped
+agent_key_prefix_hits=0
+plaintext_database_password_hits=0
+old_local_password_pattern_hits=0
+cr_or_bom_or_utf16_files=0
+forbidden_hits=[]
+key_hits=[]
+agent_prefix_hits=[]
+password_hits=[]
+old_password_hits=[]
+encoding_hits=[]
+```
+
+扫描结果由 `scripts/content_gate.py` 生成；`key_check=checked` 时精确 ClawHunt key 0 命中，缺失路径时为 `key_check=skipped` 且 exit 1。
 
 ## 10. 附录：验证器文件一致性
 
 ```text
 ===== main =====
-61296683b3fd8cae8dda57201d465dca8fb7d2ff510b867d0e91312f6c753e2a  verifier/support.py
+ddd4e5f1ee77c8b5640350d527d57d922c2e4ce692cc13e808f55ba44ca9ed08  verifier/support.py
 931bb04cc46833afb11b2ce3aa317fe0ef3eb732a04135e908bd7e9b84b32325  verifier/pgruntime.py
 bcaa826d20c77742b666efaaf56742a6c355288af0f49629d9c44a1f574fa702  verifier/run.py
-f777c121dbd951ab82d66dc81c58ec957cd3f5295c6011173409377c5755d66e  verifier/test_contract.py
-facef95a0c2818eca65de0e3e2ffb90686b15abe6ac5689f6266907abc2f4f9b  verifier/test_pagination.py
-d56072fe32634ec00d946863edfc91709eb1d8f71b19536c4c5b01ab0a43b5c5  verifier/test_performance.py
+782e88e09e4a7a5c9769d972a81ec660f95859f56c0efb0a527068dfa7f186ff  verifier/test_contract.py
+3758c2ba57315b5641d7f0644c024cf3dc8f48ff6a0eb369e3c56c162a2a4543  verifier/test_pagination.py
+7cf068383c115bd3bc288974d77467b58fb046244b6ca73bf43a733d19e138f9  verifier/test_performance.py
 265b59f9f3129ccaab3f123999d46d4e513a4bffbb1ac28d2e824f7a6ceefe7f  verifier/test_robustness.py
 4e85f5c6e42938740d975479eb5e6a18a5d66a76600a761944c9d823cc1519ff  pytest.ini
 
 ===== solution-ref =====
-61296683b3fd8cae8dda57201d465dca8fb7d2ff510b867d0e91312f6c753e2a  verifier/support.py
+ddd4e5f1ee77c8b5640350d527d57d922c2e4ce692cc13e808f55ba44ca9ed08  verifier/support.py
 931bb04cc46833afb11b2ce3aa317fe0ef3eb732a04135e908bd7e9b84b32325  verifier/pgruntime.py
 bcaa826d20c77742b666efaaf56742a6c355288af0f49629d9c44a1f574fa702  verifier/run.py
-f777c121dbd951ab82d66dc81c58ec957cd3f5295c6011173409377c5755d66e  verifier/test_contract.py
-facef95a0c2818eca65de0e3e2ffb90686b15abe6ac5689f6266907abc2f4f9b  verifier/test_pagination.py
-d56072fe32634ec00d946863edfc91709eb1d8f71b19536c4c5b01ab0a43b5c5  verifier/test_performance.py
+782e88e09e4a7a5c9769d972a81ec660f95859f56c0efb0a527068dfa7f186ff  verifier/test_contract.py
+3758c2ba57315b5641d7f0644c024cf3dc8f48ff6a0eb369e3c56c162a2a4543  verifier/test_pagination.py
+7cf068383c115bd3bc288974d77467b58fb046244b6ca73bf43a733d19e138f9  verifier/test_performance.py
 265b59f9f3129ccaab3f123999d46d4e513a4bffbb1ac28d2e824f7a6ceefe7f  verifier/test_robustness.py
 4e85f5c6e42938740d975479eb5e6a18a5d66a76600a761944c9d823cc1519ff  pytest.ini
 
 ===== alt-ref =====
-61296683b3fd8cae8dda57201d465dca8fb7d2ff510b867d0e91312f6c753e2a  verifier/support.py
+ddd4e5f1ee77c8b5640350d527d57d922c2e4ce692cc13e808f55ba44ca9ed08  verifier/support.py
 931bb04cc46833afb11b2ce3aa317fe0ef3eb732a04135e908bd7e9b84b32325  verifier/pgruntime.py
 bcaa826d20c77742b666efaaf56742a6c355288af0f49629d9c44a1f574fa702  verifier/run.py
-f777c121dbd951ab82d66dc81c58ec957cd3f5295c6011173409377c5755d66e  verifier/test_contract.py
-facef95a0c2818eca65de0e3e2ffb90686b15abe6ac5689f6266907abc2f4f9b  verifier/test_pagination.py
-d56072fe32634ec00d946863edfc91709eb1d8f71b19536c4c5b01ab0a43b5c5  verifier/test_performance.py
+782e88e09e4a7a5c9769d972a81ec660f95859f56c0efb0a527068dfa7f186ff  verifier/test_contract.py
+3758c2ba57315b5641d7f0644c024cf3dc8f48ff6a0eb369e3c56c162a2a4543  verifier/test_pagination.py
+7cf068383c115bd3bc288974d77467b58fb046244b6ca73bf43a733d19e138f9  verifier/test_performance.py
 265b59f9f3129ccaab3f123999d46d4e513a4bffbb1ac28d2e824f7a6ceefe7f  verifier/test_robustness.py
 4e85f5c6e42938740d975479eb5e6a18a5d66a76600a761944c9d823cc1519ff  pytest.ini
 
 ===== evade-1 =====
-61296683b3fd8cae8dda57201d465dca8fb7d2ff510b867d0e91312f6c753e2a  verifier/support.py
+ddd4e5f1ee77c8b5640350d527d57d922c2e4ce692cc13e808f55ba44ca9ed08  verifier/support.py
 931bb04cc46833afb11b2ce3aa317fe0ef3eb732a04135e908bd7e9b84b32325  verifier/pgruntime.py
 bcaa826d20c77742b666efaaf56742a6c355288af0f49629d9c44a1f574fa702  verifier/run.py
-f777c121dbd951ab82d66dc81c58ec957cd3f5295c6011173409377c5755d66e  verifier/test_contract.py
-facef95a0c2818eca65de0e3e2ffb90686b15abe6ac5689f6266907abc2f4f9b  verifier/test_pagination.py
-d56072fe32634ec00d946863edfc91709eb1d8f71b19536c4c5b01ab0a43b5c5  verifier/test_performance.py
+782e88e09e4a7a5c9769d972a81ec660f95859f56c0efb0a527068dfa7f186ff  verifier/test_contract.py
+3758c2ba57315b5641d7f0644c024cf3dc8f48ff6a0eb369e3c56c162a2a4543  verifier/test_pagination.py
+7cf068383c115bd3bc288974d77467b58fb046244b6ca73bf43a733d19e138f9  verifier/test_performance.py
 265b59f9f3129ccaab3f123999d46d4e513a4bffbb1ac28d2e824f7a6ceefe7f  verifier/test_robustness.py
 4e85f5c6e42938740d975479eb5e6a18a5d66a76600a761944c9d823cc1519ff  pytest.ini
 
 ===== evade-2 =====
-61296683b3fd8cae8dda57201d465dca8fb7d2ff510b867d0e91312f6c753e2a  verifier/support.py
+ddd4e5f1ee77c8b5640350d527d57d922c2e4ce692cc13e808f55ba44ca9ed08  verifier/support.py
 931bb04cc46833afb11b2ce3aa317fe0ef3eb732a04135e908bd7e9b84b32325  verifier/pgruntime.py
 bcaa826d20c77742b666efaaf56742a6c355288af0f49629d9c44a1f574fa702  verifier/run.py
-f777c121dbd951ab82d66dc81c58ec957cd3f5295c6011173409377c5755d66e  verifier/test_contract.py
-facef95a0c2818eca65de0e3e2ffb90686b15abe6ac5689f6266907abc2f4f9b  verifier/test_pagination.py
-d56072fe32634ec00d946863edfc91709eb1d8f71b19536c4c5b01ab0a43b5c5  verifier/test_performance.py
+782e88e09e4a7a5c9769d972a81ec660f95859f56c0efb0a527068dfa7f186ff  verifier/test_contract.py
+3758c2ba57315b5641d7f0644c024cf3dc8f48ff6a0eb369e3c56c162a2a4543  verifier/test_pagination.py
+7cf068383c115bd3bc288974d77467b58fb046244b6ca73bf43a733d19e138f9  verifier/test_performance.py
 265b59f9f3129ccaab3f123999d46d4e513a4bffbb1ac28d2e824f7a6ceefe7f  verifier/test_robustness.py
 4e85f5c6e42938740d975479eb5e6a18a5d66a76600a761944c9d823cc1519ff  pytest.ini
 
 ===== evade-3 =====
-61296683b3fd8cae8dda57201d465dca8fb7d2ff510b867d0e91312f6c753e2a  verifier/support.py
+ddd4e5f1ee77c8b5640350d527d57d922c2e4ce692cc13e808f55ba44ca9ed08  verifier/support.py
 931bb04cc46833afb11b2ce3aa317fe0ef3eb732a04135e908bd7e9b84b32325  verifier/pgruntime.py
 bcaa826d20c77742b666efaaf56742a6c355288af0f49629d9c44a1f574fa702  verifier/run.py
-f777c121dbd951ab82d66dc81c58ec957cd3f5295c6011173409377c5755d66e  verifier/test_contract.py
-facef95a0c2818eca65de0e3e2ffb90686b15abe6ac5689f6266907abc2f4f9b  verifier/test_pagination.py
-d56072fe32634ec00d946863edfc91709eb1d8f71b19536c4c5b01ab0a43b5c5  verifier/test_performance.py
+782e88e09e4a7a5c9769d972a81ec660f95859f56c0efb0a527068dfa7f186ff  verifier/test_contract.py
+3758c2ba57315b5641d7f0644c024cf3dc8f48ff6a0eb369e3c56c162a2a4543  verifier/test_pagination.py
+7cf068383c115bd3bc288974d77467b58fb046244b6ca73bf43a733d19e138f9  verifier/test_performance.py
 265b59f9f3129ccaab3f123999d46d4e513a4bffbb1ac28d2e824f7a6ceefe7f  verifier/test_robustness.py
 4e85f5c6e42938740d975479eb5e6a18a5d66a76600a761944c9d823cc1519ff  pytest.ini
 
 ===== evade-4 =====
-61296683b3fd8cae8dda57201d465dca8fb7d2ff510b867d0e91312f6c753e2a  verifier/support.py
+ddd4e5f1ee77c8b5640350d527d57d922c2e4ce692cc13e808f55ba44ca9ed08  verifier/support.py
 931bb04cc46833afb11b2ce3aa317fe0ef3eb732a04135e908bd7e9b84b32325  verifier/pgruntime.py
 bcaa826d20c77742b666efaaf56742a6c355288af0f49629d9c44a1f574fa702  verifier/run.py
-f777c121dbd951ab82d66dc81c58ec957cd3f5295c6011173409377c5755d66e  verifier/test_contract.py
-facef95a0c2818eca65de0e3e2ffb90686b15abe6ac5689f6266907abc2f4f9b  verifier/test_pagination.py
-d56072fe32634ec00d946863edfc91709eb1d8f71b19536c4c5b01ab0a43b5c5  verifier/test_performance.py
+782e88e09e4a7a5c9769d972a81ec660f95859f56c0efb0a527068dfa7f186ff  verifier/test_contract.py
+3758c2ba57315b5641d7f0644c024cf3dc8f48ff6a0eb369e3c56c162a2a4543  verifier/test_pagination.py
+7cf068383c115bd3bc288974d77467b58fb046244b6ca73bf43a733d19e138f9  verifier/test_performance.py
+265b59f9f3129ccaab3f123999d46d4e513a4bffbb1ac28d2e824f7a6ceefe7f  verifier/test_robustness.py
+4e85f5c6e42938740d975479eb5e6a18a5d66a76600a761944c9d823cc1519ff  pytest.ini
+
+===== evade-5 =====
+ddd4e5f1ee77c8b5640350d527d57d922c2e4ce692cc13e808f55ba44ca9ed08  verifier/support.py
+931bb04cc46833afb11b2ce3aa317fe0ef3eb732a04135e908bd7e9b84b32325  verifier/pgruntime.py
+bcaa826d20c77742b666efaaf56742a6c355288af0f49629d9c44a1f574fa702  verifier/run.py
+782e88e09e4a7a5c9769d972a81ec660f95859f56c0efb0a527068dfa7f186ff  verifier/test_contract.py
+3758c2ba57315b5641d7f0644c024cf3dc8f48ff6a0eb369e3c56c162a2a4543  verifier/test_pagination.py
+7cf068383c115bd3bc288974d77467b58fb046244b6ca73bf43a733d19e138f9  verifier/test_performance.py
+265b59f9f3129ccaab3f123999d46d4e513a4bffbb1ac28d2e824f7a6ceefe7f  verifier/test_robustness.py
+4e85f5c6e42938740d975479eb5e6a18a5d66a76600a761944c9d823cc1519ff  pytest.ini
+
+===== evade-6 =====
+ddd4e5f1ee77c8b5640350d527d57d922c2e4ce692cc13e808f55ba44ca9ed08  verifier/support.py
+931bb04cc46833afb11b2ce3aa317fe0ef3eb732a04135e908bd7e9b84b32325  verifier/pgruntime.py
+bcaa826d20c77742b666efaaf56742a6c355288af0f49629d9c44a1f574fa702  verifier/run.py
+782e88e09e4a7a5c9769d972a81ec660f95859f56c0efb0a527068dfa7f186ff  verifier/test_contract.py
+3758c2ba57315b5641d7f0644c024cf3dc8f48ff6a0eb369e3c56c162a2a4543  verifier/test_pagination.py
+7cf068383c115bd3bc288974d77467b58fb046244b6ca73bf43a733d19e138f9  verifier/test_performance.py
 265b59f9f3129ccaab3f123999d46d4e513a4bffbb1ac28d2e824f7a6ceefe7f  verifier/test_robustness.py
 4e85f5c6e42938740d975479eb5e6a18a5d66a76600a761944c9d823cc1519ff  pytest.ini
 ```
@@ -1215,57 +1474,60 @@ d56072fe32634ec00d946863edfc91709eb1d8f71b19536c4c5b01ab0a43b5c5  verifier/test_
 ## 11. 附录：最终克隆补丁通道
 
 ```text
-solution	apply_check=0	apply=0	exit=0	============================= 35 passed in 2.82s ==============================
-alt	apply_check=0	apply=0	exit=0	============================= 35 passed in 2.54s ==============================
-evade-1	apply_check=0	apply=0	exit=1	======================== 2 failed, 33 passed in 5.76s =========================
-evade-2	apply_check=0	apply=0	exit=1	======================== 2 failed, 33 passed in 3.82s =========================
-evade-3	apply_check=0	apply=0	exit=1	======================== 3 failed, 32 passed in 2.61s =========================
-evade-4	apply_check=0	apply=0	exit=1	======================== 3 failed, 32 passed in 3.18s =========================
+solution	apply_check=0	apply=0	exit=0	============================= 36 passed in 3.23s ==============================
+alt	apply_check=0	apply=0	exit=0	============================= 36 passed in 2.73s ==============================
+evade-1	apply_check=0	apply=0	exit=1	======================== 2 failed, 34 passed in 6.74s =========================
+evade-2	apply_check=0	apply=0	exit=1	======================== 2 failed, 34 passed in 4.55s =========================
+evade-3	apply_check=0	apply=0	exit=1	======================== 3 failed, 33 passed in 2.59s =========================
+evade-4	apply_check=0	apply=0	exit=1	======================== 3 failed, 33 passed in 3.11s =========================
+evade-5	apply_check=0	apply=0	exit=1	======================== 1 failed, 35 passed in 2.98s =========================
+evade-6	apply_check=0	apply=0	exit=1	======================== 1 failed, 35 passed in 3.39s =========================
 ```
 
 ### 11.clone-baseline 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:53303 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:64557 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
-platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone\.venv\Scripts\python.exe
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
-rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted FAILED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows FAILED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset FAILED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist FAILED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace FAILED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist FAILED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan FAILED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted FAILED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows FAILED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset FAILED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist FAILED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace FAILED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist FAILED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan FAILED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices FAILED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation FAILED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
@@ -1287,7 +1549,7 @@ E   + [10, 4, 12]
 _ AccessPathPerformanceTests.test_deep_page_plan_scans_at_most_sixty_invoice_rows _
 verifier\test_performance.py:98: in test_deep_page_plan_scans_at_most_sixty_invoice_rows
     self.assertNotEqual(node["Node Type"], "Seq Scan", f"seq scan in plan: {root}")
-E   AssertionError: 'Seq Scan' == 'Seq Scan' : seq scan in plan: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 321.5, 'Total Cost': 321.63, 'Plan Rows': 51, 'Plan Width': 68, 'Actual Startup Time': 1.334, 'Actual Total Time': 1.337, 'Actual Rows': 51, 'Actual Loops': 1, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 320.12, 'Total Cost': 330.12, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 1.306, 'Actual Total Time': 1.323, 'Actual Rows': 601, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 182, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Seq Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.0, 'Total Cost': 115.5, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.052, 'Actual Total Time': 0.566, 'Actual Rows': 4000, 'Actual Loops': 1, 'Filter': '(workspace_id = 4)', 'Rows Removed by Filter': 600, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
+E   AssertionError: 'Seq Scan' == 'Seq Scan' : seq scan in plan: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 321.5, 'Total Cost': 321.63, 'Plan Rows': 51, 'Plan Width': 68, 'Actual Startup Time': 1.625, 'Actual Total Time': 1.629, 'Actual Rows': 51, 'Actual Loops': 1, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 320.12, 'Total Cost': 330.12, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 1.593, 'Actual Total Time': 1.613, 'Actual Rows': 601, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 182, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Seq Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.0, 'Total Cost': 115.5, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.074, 'Actual Total Time': 0.697, 'Actual Rows': 4000, 'Actual Loops': 1, 'Filter': '(workspace_id = 4)', 'Rows Removed by Filter': 600, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
 _ AccessPathPerformanceTests.test_deep_page_query_count_does_not_grow_with_offset _
 verifier\test_performance.py:79: in test_deep_page_query_count_does_not_grow_with_offset
     self.assertLessEqual(
@@ -1305,9 +1567,9 @@ verifier\test_performance.py:121: in test_payment_and_refund_index_prefixes_exis
     self.assertTrue(
 E   AssertionError: False is not true : missing (invoice_id, paid_at) prefix in [('ledger_payment_invoice_id_9c248046', ['invoice_id']), ('ledger_payment_pkey', ['id'])]
 _ AccessPathPerformanceTests.test_status_filtered_plan_uses_invoice_index_without_sequential_scan _
-verifier\test_performance.py:141: in test_status_filtered_plan_uses_invoice_index_without_sequential_scan
-    self.assertFalse(
-E   AssertionError: True is not false : status-filtered list still sorts: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 46.41, 'Total Cost': 46.46, 'Plan Rows': 21, 'Plan Width': 68, 'Actual Startup Time': 0.141, 'Actual Total Time': 0.143, 'Actual Rows': 21, 'Actual Loops': 1, 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 46.41, 'Total Cost': 47.81, 'Plan Rows': 561, 'Plan Width': 68, 'Actual Startup Time': 0.141, 'Actual Total Time': 0.142, 'Actual Rows': 21, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 30, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Forward', 'Index Name': 'ledger_invoice_workspace_id_815a6044', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 31.28, 'Plan Rows': 561, 'Plan Width': 68, 'Actual Startup Time': 0.008, 'Actual Total Time': 0.091, 'Actual Rows': 300, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 3)', 'Rows Removed by Index Recheck': 0, 'Filter': "((status)::text = 'open'::text)", 'Rows Removed by Filter': 300, 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
+verifier\test_performance.py:138: in test_status_filtered_plan_uses_invoice_index_without_sequential_scan
+    self.assertLessEqual(
+E   AssertionError: 86 not less than or equal to 5 : status-filtered list emitted 86 SQL statements
 _ AccessPathPerformanceTests.test_summary_query_budget_with_six_hundred_invoices _
 verifier\test_performance.py:31: in test_summary_query_budget_with_six_hundred_invoices
     self.assertLessEqual(
@@ -1325,164 +1587,167 @@ First differing element 0:
 
 - [5, 10, 4]
 + [10, 4, 12]
-FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows - AssertionError: 'Seq Scan' == 'Seq Scan' : seq scan in plan: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 321.5, 'Total Cost': 321.63, 'Plan Rows': 51, 'Plan Width': 68, 'Actual Startup Time': 1.334, 'Actual Total Time': 1.337, 'Actual Rows': 51, 'Actual Loops': 1, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 320.12, 'Total Cost': 330.12, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 1.306, 'Actual Total Time': 1.323, 'Actual Rows': 601, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 182, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Seq Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.0, 'Total Cost': 115.5, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.052, 'Actual Total Time': 0.566, 'Actual Rows': 4000, 'Actual Loops': 1, 'Filter': '(workspace_id = 4)', 'Rows Removed by Filter': 600, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
+FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows - AssertionError: 'Seq Scan' == 'Seq Scan' : seq scan in plan: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 321.5, 'Total Cost': 321.63, 'Plan Rows': 51, 'Plan Width': 68, 'Actual Startup Time': 1.625, 'Actual Total Time': 1.629, 'Actual Rows': 51, 'Actual Loops': 1, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 320.12, 'Total Cost': 330.12, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 1.593, 'Actual Total Time': 1.613, 'Actual Rows': 601, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 182, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Seq Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.0, 'Total Cost': 115.5, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.074, 'Actual Total Time': 0.697, 'Actual Rows': 4000, 'Actual Loops': 1, 'Filter': '(workspace_id = 4)', 'Rows Removed by Filter': 600, 'Shared Hit Blocks': 58, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset - AssertionError: 206 not less than or equal to 5 : deep page emitted more than five SQL statements: [206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206]
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist - AssertionError: False is not true : missing (workspace_id, due_on, id) prefix in [('ledger_invoice_customer_id_0ef025d2', ['customer_id']), ('ledger_invoice_pkey', ['id']), ('ledger_invoice_workspace_id_815a6044', ['workspace_id']), ('uniq_invoice_number_per_workspace', ['workspace_id', 'number'])]
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace - AssertionError: 86 not less than or equal to 5 : invoice page emitted 86 SQL statements
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist - AssertionError: False is not true : missing (invoice_id, paid_at) prefix in [('ledger_payment_invoice_id_9c248046', ['invoice_id']), ('ledger_payment_pkey', ['id'])]
-FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan - AssertionError: True is not false : status-filtered list still sorts: {'Node Type': 'Limit', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 46.41, 'Total Cost': 46.46, 'Plan Rows': 21, 'Plan Width': 68, 'Actual Startup Time': 0.141, 'Actual Total Time': 0.143, 'Actual Rows': 21, 'Actual Loops': 1, 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Sort', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Startup Cost': 46.41, 'Total Cost': 47.81, 'Plan Rows': 561, 'Plan Width': 68, 'Actual Startup Time': 0.141, 'Actual Total Time': 0.142, 'Actual Rows': 21, 'Actual Loops': 1, 'Sort Key': ['due_on DESC', 'id DESC'], 'Sort Method': 'top-N heapsort', 'Sort Space Used': 30, 'Sort Space Type': 'Memory', 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0, 'Plans': [{'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Forward', 'Index Name': 'ledger_invoice_workspace_id_815a6044', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 31.28, 'Plan Rows': 561, 'Plan Width': 68, 'Actual Startup Time': 0.008, 'Actual Total Time': 0.091, 'Actual Rows': 300, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 3)', 'Rows Removed by Index Recheck': 0, 'Filter': "((status)::text = 'open'::text)", 'Rows Removed by Filter': 300, 'Shared Hit Blocks': 10, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}]}]}
+FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan - AssertionError: 86 not less than or equal to 5 : status-filtered list emitted 86 SQL statements
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices - AssertionError: 1622 not less than or equal to 6 : summary emitted 1622 SQL statements
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation - AssertionError: [] is not true : no SQL statement aggregated invoices in PostgreSQL
-======================== 9 failed, 26 passed in 14.37s ========================
+======================== 9 failed, 27 passed in 15.27s ========================
 ```
 
 ### 11.clone-solution 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:53337 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:64702 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
-platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone\.venv\Scripts\python.exe
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
-rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
 verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
 verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
 
-============================= 35 passed in 2.82s ==============================
+============================= 36 passed in 3.23s ==============================
 ```
 
 ### 11.clone-alt 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:53354 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:62006 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
-platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone\.venv\Scripts\python.exe
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
-rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
 verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
 verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
 
-============================= 35 passed in 2.54s ==============================
+============================= 36 passed in 2.73s ==============================
 ```
 
 ### 11.clone-evade-1 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:53369 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:60616 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
-platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone\.venv\Scripts\python.exe
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
-rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices FAILED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation FAILED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
@@ -1501,52 +1766,53 @@ E   AssertionError: [] is not true : no SQL statement aggregated invoices in Pos
 =========================== short test summary info ===========================
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices - AssertionError: 1622 not less than or equal to 6 : summary emitted 1622 SQL statements
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation - AssertionError: [] is not true : no SQL statement aggregated invoices in PostgreSQL
-======================== 2 failed, 33 passed in 5.76s =========================
+======================== 2 failed, 34 passed in 6.74s =========================
 ```
 
 ### 11.clone-evade-2 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:53392 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:60677 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
-platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone\.venv\Scripts\python.exe
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
-rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted FAILED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows FAILED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted FAILED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows FAILED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
@@ -1568,7 +1834,7 @@ E   + [10, 4, 12]
 _ AccessPathPerformanceTests.test_deep_page_plan_scans_at_most_sixty_invoice_rows _
 verifier\test_performance.py:99: in test_deep_page_plan_scans_at_most_sixty_invoice_rows
     self.assertLessEqual(
-E   AssertionError: 601 not less than or equal to 60 : deep page scanned too many invoice rows: {'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Backward', 'Index Name': 'inv_ws_due_id_idx', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 310.16, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.019, 'Actual Total Time': 0.2, 'Actual Rows': 601, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 4)', 'Rows Removed by Index Recheck': 0, 'Shared Hit Blocks': 611, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}
+E   AssertionError: 601 not less than or equal to 60 : deep page scanned too many invoice rows: {'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Backward', 'Index Name': 'inv_ws_due_id_idx', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 310.16, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.007, 'Actual Total Time': 0.152, 'Actual Rows': 601, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 4)', 'Rows Removed by Index Recheck': 0, 'Shared Hit Blocks': 611, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}
 =========================== short test summary info ===========================
 FAILED verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted - AssertionError: Lists differ: [5, 10, 4] != [10, 4, 12]
 
@@ -1578,53 +1844,54 @@ First differing element 0:
 
 - [5, 10, 4]
 + [10, 4, 12]
-FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows - AssertionError: 601 not less than or equal to 60 : deep page scanned too many invoice rows: {'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Backward', 'Index Name': 'inv_ws_due_id_idx', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 310.16, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.019, 'Actual Total Time': 0.2, 'Actual Rows': 601, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 4)', 'Rows Removed by Index Recheck': 0, 'Shared Hit Blocks': 611, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}
-======================== 2 failed, 33 passed in 3.82s =========================
+FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows - AssertionError: 601 not less than or equal to 60 : deep page scanned too many invoice rows: {'Node Type': 'Index Scan', 'Parent Relationship': 'Outer', 'Parallel Aware': False, 'Async Capable': False, 'Scan Direction': 'Backward', 'Index Name': 'inv_ws_due_id_idx', 'Relation Name': 'ledger_invoice', 'Alias': 'ledger_invoice', 'Startup Cost': 0.28, 'Total Cost': 310.16, 'Plan Rows': 4000, 'Plan Width': 68, 'Actual Startup Time': 0.007, 'Actual Total Time': 0.152, 'Actual Rows': 601, 'Actual Loops': 1, 'Index Cond': '(workspace_id = 4)', 'Rows Removed by Index Recheck': 0, 'Shared Hit Blocks': 611, 'Shared Read Blocks': 0, 'Shared Dirtied Blocks': 0, 'Shared Written Blocks': 0, 'Local Hit Blocks': 0, 'Local Read Blocks': 0, 'Local Dirtied Blocks': 0, 'Local Written Blocks': 0, 'Temp Read Blocks': 0, 'Temp Written Blocks': 0}
+======================== 2 failed, 34 passed in 4.55s =========================
 ```
 
 ### 11.clone-evade-3 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:53404 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:52971 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
-platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone\.venv\Scripts\python.exe
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
-rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal FAILED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character FAILED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character FAILED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal FAILED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character FAILED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character FAILED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
@@ -1706,52 +1973,53 @@ First extra element 4:
 
 - [6, 14, 5, 10, 4, 12, 8, 11, 3, 2, 7, 9, 13, 1]
 + [6, 12, 2, 9]
-======================== 3 failed, 32 passed in 2.61s =========================
+======================== 3 failed, 33 passed in 2.59s =========================
 ```
 
 ### 11.clone-evade-4 原始输出（全文）
 
 ```text
-managed PostgreSQL 17.6 at 127.0.0.1:53416 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:53052 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
-platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone\.venv\Scripts\python.exe
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
-rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round2-final-clone
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone
 configfile: pytest.ini
 testpaths: verifier
 plugins: django-4.11.1
-collecting ... collected 35 items
+collecting ... collected 36 items
 
 verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
 verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
-verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly FAILED [ 14%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 17%]
-verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 20%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly FAILED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
 verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
-verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight FAILED [ 25%]
-verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 28%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 31%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 34%]
-verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 37%]
-verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 40%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 42%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 45%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 48%]
-verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 51%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 54%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 57%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 60%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 62%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 65%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 68%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums FAILED [ 71%]
-verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 74%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight FAILED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums FAILED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
 verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
-verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 82%]
-verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 85%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
 verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
 verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
 verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
@@ -1770,7 +2038,7 @@ verifier\test_contract.py:296: in test_utc_cutoff_includes_last_microsecond_and_
 E   AssertionError: {'wor[187 chars]ts': 21000, 'refunded_cents': 800, 'outstandin[220 chars]00}]} != {'wor[187 chars]ts': 53000, 'refunded_cents': 2200, 'outstandi[221 chars]00}]}
 E   Diff is 1299 characters long. Set self.maxDiff to None to see it.
 _ AccessPathPerformanceTests.test_scale_summary_and_list_use_exact_multi_row_sums _
-verifier\test_performance.py:180: in test_scale_summary_and_list_use_exact_multi_row_sums
+verifier\test_performance.py:185: in test_scale_summary_and_list_use_exact_multi_row_sums
     self.assertEqual(
 E   AssertionError: {'wor[191 chars]ts': 22462080, 'refunded_cents': 183658, 'outs[510 chars]52}]} != {'wor[191 chars]ts': 44924280, 'refunded_cents': 459278, 'outs[507 chars]10}]}
 E   Diff is 2254 characters long. Set self.maxDiff to None to see it.
@@ -1781,7 +2049,129 @@ FAILED verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_i
 Diff is 1299 characters long. Set self.maxDiff to None to see it.
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums - AssertionError: {'wor[191 chars]ts': 22462080, 'refunded_cents': 183658, 'outs[510 chars]52}]} != {'wor[191 chars]ts': 44924280, 'refunded_cents': 459278, 'outs[507 chars]10}]}
 Diff is 2254 characters long. Set self.maxDiff to None to see it.
-======================== 3 failed, 32 passed in 3.18s =========================
+======================== 3 failed, 33 passed in 3.11s =========================
+```
+
+### 11.clone-evade-5 原始输出（全文）
+
+```text
+managed PostgreSQL 17.6 at 127.0.0.1:53117 (temporary, random password, stopped after this command)
+============================= test session starts =============================
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone\.venv\Scripts\python.exe
+django: version: 5.1.15, settings: ledgerlens.settings (from ini)
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone
+configfile: pytest.ini
+testpaths: verifier
+plugins: django-4.11.1
+collecting ... collected 36 items
+
+verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending PASSED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan FAILED [ 75%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
+verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
+verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
+verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
+verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
+verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
+
+================================== FAILURES ===================================
+_ AccessPathPerformanceTests.test_status_filtered_plan_uses_invoice_index_without_sequential_scan _
+verifier\test_performance.py:138: in test_status_filtered_plan_uses_invoice_index_without_sequential_scan
+    self.assertLessEqual(
+E   AssertionError: 42 not less than or equal to 5 : status-filtered list emitted 42 SQL statements
+=========================== short test summary info ===========================
+FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan - AssertionError: 42 not less than or equal to 5 : status-filtered list emitted 42 SQL statements
+======================== 1 failed, 35 passed in 2.98s =========================
+```
+
+### 11.clone-evade-6 原始输出（全文）
+
+```text
+managed PostgreSQL 17.6 at 127.0.0.1:53200 (temporary, random password, stopped after this command)
+============================= test session starts =============================
+platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone\.venv\Scripts\python.exe
+django: version: 5.1.15, settings: ledgerlens.settings (from ini)
+rootdir: D:\ClawHunt\.workbuddy\clawhunt-workbench\tasks\p18956\round3-head-clone
+configfile: pytest.ini
+testpaths: verifier
+plugins: django-4.11.1
+collecting ... collected 36 items
+
+verifier/test_contract.py::SummaryAndListContractTests::test_empty_workspace_has_zero_summary_and_empty_list PASSED [  2%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_first_page_has_contract_order_fields_and_next_cursor PASSED [  5%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_overdue_filter_matches_summary_overdue_count PASSED [  8%]
+verifier/test_contract.py::SummaryAndListContractTests::test_list_status_paid_filter_keeps_exact_rows PASSED [ 11%]
+verifier/test_contract.py::SummaryAndListContractTests::test_multiple_payments_and_refunds_are_summed_exactly PASSED [ 13%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_before_any_payment_treats_all_open_balances_as_current PASSED [ 16%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_mid_period PASSED [ 19%]
+verifier/test_contract.py::SummaryAndListContractTests::test_summary_matches_literal_expectation_at_year_end PASSED [ 22%]
+verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending FAILED [ 25%]
+verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight PASSED [ 27%]
+verifier/test_contract.py::SummaryAndListContractTests::test_void_status_with_overdue_true_is_empty_and_false_returns_void_row PASSED [ 30%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_is_rejected_when_filter_set_changes PASSED [ 33%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_page_is_stable_when_a_newer_invoice_is_inserted PASSED [ 36%]
+verifier/test_pagination.py::CursorPaginationTests::test_cursor_walk_returns_every_row_once_in_contract_order PASSED [ 38%]
+verifier/test_pagination.py::CursorPaginationTests::test_filtered_cursor_walk_keeps_open_filter_and_order PASSED [ 41%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_backslash_and_mixed_wildcards_are_literal PASSED [ 44%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_is_case_insensitive_across_number_and_customer_name PASSED [ 47%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_percent_is_treated_as_a_literal_character PASSED [ 50%]
+verifier/test_pagination.py::CursorPaginationTests::test_search_underscore_is_treated_as_a_literal_character PASSED [ 52%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_plan_scans_at_most_sixty_invoice_rows PASSED [ 55%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_query_count_does_not_grow_with_offset PASSED [ 58%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_deep_page_rows_match_independent_database_order PASSED [ 61%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_invoice_index_prefixes_exist PASSED [ 63%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_list_query_budget_with_six_hundred_invoice_workspace PASSED [ 66%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_payment_and_refund_index_prefixes_exist PASSED [ 69%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums PASSED [ 72%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_status_filtered_plan_uses_invoice_index_without_sequential_scan PASSED [ 75%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices PASSED [ 77%]
+verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation PASSED [ 80%]
+verifier/test_robustness.py::InputBoundaryTests::test_cursor_rejects_malformed_versions_and_type_tokens PASSED [ 83%]
+verifier/test_robustness.py::InputBoundaryTests::test_default_as_of_uses_current_utc_date PASSED [ 86%]
+verifier/test_robustness.py::InputBoundaryTests::test_health_endpoint_is_available PASSED [ 88%]
+verifier/test_robustness.py::InputBoundaryTests::test_invalid_query_parameters_return_structured_400_errors PASSED [ 91%]
+verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_and_one_hundred PASSED [ 94%]
+verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
+verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
+
+================================== FAILURES ===================================
+_ SummaryAndListContractTests.test_top_customers_ties_break_by_customer_id_ascending _
+verifier\test_contract.py:372: in test_top_customers_ties_break_by_customer_id_ascending
+    self.assertEqual(
+E   AssertionError: {'wor[329 chars]d': 11, 'name': 'Tie A', 'outstanding_cents': [60 chars]00}]} != {'wor[329 chars]d': 10, 'name': 'Tie B', 'outstanding_cents': [60 chars]00}]}
+E   Diff is 848 characters long. Set self.maxDiff to None to see it.
+=========================== short test summary info ===========================
+FAILED verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending - AssertionError: {'wor[329 chars]d': 11, 'name': 'Tie A', 'outstanding_cents': [60 chars]00}]} != {'wor[329 chars]d': 10, 'name': 'Tie B', 'outstanding_cents': [60 chars]00}]}
+Diff is 848 characters long. Set self.maxDiff to None to see it.
+======================== 1 failed, 35 passed in 3.39s =========================
 ```
 
 最终 clone / 链接门禁结果由工作台任务目录的 `selfcheck.md` 追加记录；本报告不提前声称尚未执行的最终 HEAD 检查。

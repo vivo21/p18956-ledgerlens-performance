@@ -156,9 +156,24 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 `PGPORT=5998`、无预启动数据库、无 `PGPASSWORD` 时参考实现 36 passed in 2.93s，
 原始输出见 [pg-selfstart-5998.txt](evidence/pg-selfstart-5998.txt)。
 
-最终一轮匿名 HTTPS clone、76 项清单校验、链接门禁与六个补丁复验的全文，记录在工作台任务目录的
-`selfcheck.md` 和本仓库受审版本的 `SELF-CHECK.md` 附录。最终公开 HEAD 的回读值以本文件所在
-远程分支与 `delivery.json` 的 `commit_sha` 为准。
+第 3 轮匿名 HTTPS clone 使用：
+`git -c credential.helper= clone --depth 1 --branch review-p18956 https://github.com/vivo21/p18956-ledgerlens-performance.git`，
+克隆到空目录，HEAD 为 `5b4fa8bfdf46d099c87d112990f3359f588b41c8`，工作树干净。
+在无 `PG*` 环境变量、无预启动数据库的机器上运行 `run.ps1`（自建 venv、安装
+`requirements.txt`、自启动临时 PostgreSQL 17）：基线 **9 failed, 27 passed**，exit 1，
+原始输出见 [clone-baseline.txt](evidence/clone-baseline.txt)。
+
+在同一 clone 上逐一 `git apply --check` 并应用八个补丁后运行 `verifier/run.py`：
+`solution` 36 passed、`alt` 36 passed、`evade-1/2` 各 2 failed / 34 passed、
+`evade-3/4` 各 3 failed / 33 passed、`evade-5/6` 各 1 failed / 35 passed；
+汇总见 [clone-patch-ledger.txt](evidence/clone-patch-ledger.txt)，逐份原始输出见
+[clone-solution.txt](evidence/clone-solution.txt)、[clone-alt.txt](evidence/clone-alt.txt)、
+[clone-evade-1.txt](evidence/clone-evade-1.txt)、[clone-evade-2.txt](evidence/clone-evade-2.txt)、
+[clone-evade-3.txt](evidence/clone-evade-3.txt)、[clone-evade-4.txt](evidence/clone-evade-4.txt)、
+[clone-evade-5.txt](evidence/clone-evade-5.txt)、[clone-evade-6.txt](evidence/clone-evade-6.txt)。
+
+该提交之后只增补本文档、`SELF-CHECK.md`、清单与证据；最终公开 HEAD、最终 HEAD 的
+manifest/linkcheck 回读记录在工作台任务目录的 `selfcheck.md` 与 `delivery.json`。
 
 ## 8. 结论边界
 
