@@ -15,12 +15,12 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 
 | 分支 | 完整 commit | 结果 | 原始输出 |
 |---|---|---|---|
-| `main` | `5bc4a1fd0de0096f16e46c8eae976f8dad6578ac` | 9 失败 / 19 通过，exit 1 | [verifier-main.txt](evidence/verifier-main.txt) |
-| `solution-ref` | `2937aa01cbb4a56d200cdca287aa822520ee937e` | 28 通过，exit 0 | [verifier-solution-ref.txt](evidence/verifier-solution-ref.txt) |
-| `alt-ref` | `3fd97ecbd01cad9a1516e922aa7d974fafb743f3` | 28 通过，exit 0 | [verifier-alt-ref.txt](evidence/verifier-alt-ref.txt) |
-| `evade-1` | `b0120a55202f9975ff599bff596518a8ad3afde0` | 2 失败 / 26 通过，exit 1 | [verifier-evade-1.txt](evidence/verifier-evade-1.txt) |
-| `evade-2` | `c715b78e60354714cb301e5a71910b3640c40c4f` | 2 失败 / 26 通过，exit 1 | [verifier-evade-2.txt](evidence/verifier-evade-2.txt) |
-| `evade-3` | `037d964154d553ebaa78b87bd2145816bb169890` | 2 失败 / 26 通过，exit 1 | [verifier-evade-3.txt](evidence/verifier-evade-3.txt) |
+| `main` | `5c81dd12e8dd11890aa5a11f3c61086952dd865d` | 9 失败 / 19 通过，exit 1 | [verifier-main.txt](evidence/verifier-main.txt) |
+| `solution-ref` | `661cadb3c42c52ebfc32abe28fccd649824abfb6` | 28 通过，exit 0 | [verifier-solution-ref.txt](evidence/verifier-solution-ref.txt) |
+| `alt-ref` | `597c82876972efb45e88230aaebc624b22e217dd` | 28 通过，exit 0 | [verifier-alt-ref.txt](evidence/verifier-alt-ref.txt) |
+| `evade-1` | `cc8f7fd184bd820c31495448983d3736405c1163` | 2 失败 / 26 通过，exit 1 | [verifier-evade-1.txt](evidence/verifier-evade-1.txt) |
+| `evade-2` | `1b3554debe2459726db20c5a0060a0e62cf36e13` | 2 失败 / 26 通过，exit 1 | [verifier-evade-2.txt](evidence/verifier-evade-2.txt) |
+| `evade-3` | `9c955077e936b649abc6d14d30ced0d908869c65` | 2 失败 / 26 通过，exit 1 | [verifier-evade-3.txt](evidence/verifier-evade-3.txt) |
 
 机器可读汇总：[evidence/verifier-ledger.txt](evidence/verifier-ledger.txt)。
 
