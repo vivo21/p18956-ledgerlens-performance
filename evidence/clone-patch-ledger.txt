@@ -1,5 +1,6 @@
-solution	apply_check=0	apply=0	exit=0	============================= 28 passed in 4.34s ==============================
-alt	apply_check=0	apply=0	exit=0	============================= 28 passed in 3.73s ==============================
-evade-1	apply_check=0	apply=0	exit=1	======================== 2 failed, 26 passed in 5.88s =========================
-evade-2	apply_check=0	apply=0	exit=1	======================== 2 failed, 26 passed in 8.12s =========================
-evade-3	apply_check=0	apply=0	exit=1	======================== 2 failed, 26 passed in 3.78s =========================
+solution	apply_check=0	apply=0	exit=0	============================= 35 passed in 2.82s ==============================
+alt	apply_check=0	apply=0	exit=0	============================= 35 passed in 2.54s ==============================
+evade-1	apply_check=0	apply=0	exit=1	======================== 2 failed, 33 passed in 5.76s =========================
+evade-2	apply_check=0	apply=0	exit=1	======================== 2 failed, 33 passed in 3.82s =========================
+evade-3	apply_check=0	apply=0	exit=1	======================== 3 failed, 32 passed in 2.61s =========================
+evade-4	apply_check=0	apply=0	exit=1	======================== 3 failed, 32 passed in 3.18s =========================

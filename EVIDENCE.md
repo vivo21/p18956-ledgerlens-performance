@@ -146,6 +146,21 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 `selfcheck.md` 与本仓库受审版本的 `SELF-CHECK.md` §11；本轮已用自启动 runtime 在无预启动服务、
 `PGPORT=5998` 的环境复跑参考实现 35 passed。
 
+第 2 轮最后一次匿名 HTTPS clone 的受审提交是 `5e6451c4698586f1ed0b8312e5b8f72294dd96f2`
+（`review-p18956`，`git status` 干净）：
+
+- 空目录运行 `run.ps1`，自动建 `.venv`、安装依赖、启动临时 PostgreSQL 17，基线为
+  `9 failed, 26 passed in 14.37s`；原始输出 [clone-baseline.txt](evidence/clone-baseline.txt)；
+- 同一 clone 中 `solution` 与 `alt` 补丁各 35 passed，四个 evade 补丁分别
+  `2 failed/33 passed`、`2 failed/33 passed`、`3 failed/32 passed`、`3 failed/32 passed`；
+  汇总 [clone-patch-ledger.txt](evidence/clone-patch-ledger.txt)，完整输出
+  [clone-solution.txt](evidence/clone-solution.txt)、[clone-alt.txt](evidence/clone-alt.txt)、
+  [clone-evade-1.txt](evidence/clone-evade-1.txt)、[clone-evade-2.txt](evidence/clone-evade-2.txt)、
+  [clone-evade-3.txt](evidence/clone-evade-3.txt)、[clone-evade-4.txt](evidence/clone-evade-4.txt)。
+
+该提交之后只增补 `SELF-CHECK.md`、清单元数据与文档；最终公开 HEAD 及最终 HEAD 的 manifest/linkcheck
+回读记录在交接版 `selfcheck.md` 与 `delivery.json`。
+
 ## 8. 结论边界
 
 - 通过证据只覆盖本机 PostgreSQL 17.6、Python 3.10.11 与公开仓库中的最终代码；
