@@ -31,6 +31,8 @@ class Command(BaseCommand):
         slug = options["slug"]
         workspace = Workspace.objects.filter(slug=slug).first()
         if workspace is not None and options["reset"]:
+            workspace.invoices.all().delete()
+            workspace.customers.all().delete()
             workspace.delete()
             workspace = None
         if workspace is None:
