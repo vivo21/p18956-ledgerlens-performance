@@ -55,6 +55,39 @@ REFUNDS = [
     {"id": 5, "invoice_id": 14, "amount_cents": 1000, "refunded_at": "2026-12-31T23:59:59.999999+00:00"},
 ]
 
+MULTI_WORKSPACES = [
+    {"id": 5, "slug": "multi-demo", "name": "Multi Demo", "base_currency": "JPY"},
+    {"id": 6, "slug": "search-demo", "name": "Search Demo", "base_currency": "USD"},
+]
+
+MULTI_CUSTOMERS = [
+    {"id": 6, "workspace_id": 5, "name": "Multi Pay Co", "email": "billing+6@example.test"},
+    {"id": 7, "workspace_id": 5, "name": "Boundary Co", "email": "billing+7@example.test"},
+    {"id": 8, "workspace_id": 6, "name": "Back\\%_Slash\\_Co", "email": "billing+8@example.test"},
+    {"id": 9, "workspace_id": 6, "name": "Plain Co", "email": "billing+9@example.test"},
+]
+
+MULTI_INVOICES = [
+    {"id": 15, "workspace_id": 5, "customer_id": 6, "number": "INV-MULTI-1", "status": "open", "total_cents": 100000, "issued_on": "2026-11-20", "due_on": "2026-12-20"},
+    {"id": 16, "workspace_id": 5, "customer_id": 7, "number": "INV-MULTI-BOUNDARY", "status": "open", "total_cents": 10000, "issued_on": "2026-12-01", "due_on": "2026-12-31"},
+    {"id": 17, "workspace_id": 6, "customer_id": 8, "number": "INV-BS-1", "status": "open", "total_cents": 20000, "issued_on": "2026-11-20", "due_on": "2026-12-20"},
+    {"id": 18, "workspace_id": 6, "customer_id": 9, "number": "INV-PLAIN-2", "status": "open", "total_cents": 20000, "issued_on": "2026-11-20", "due_on": "2026-12-21"},
+]
+
+MULTI_PAYMENTS = [
+    {"id": 11, "invoice_id": 15, "amount_cents": 30000, "paid_at": "2026-12-01T10:00:00+00:00"},
+    {"id": 12, "invoice_id": 15, "amount_cents": 20000, "paid_at": "2026-12-02T10:00:00+00:00"},
+    {"id": 13, "invoice_id": 16, "amount_cents": 1000, "paid_at": "2026-12-31T23:59:59.999999+00:00"},
+    {"id": 14, "invoice_id": 16, "amount_cents": 2000, "paid_at": "2027-01-01T00:00:00+00:00"},
+]
+
+MULTI_REFUNDS = [
+    {"id": 6, "invoice_id": 15, "amount_cents": 1000, "refunded_at": "2026-12-03T10:00:00+00:00"},
+    {"id": 7, "invoice_id": 15, "amount_cents": 500, "refunded_at": "2026-12-04T10:00:00+00:00"},
+    {"id": 8, "invoice_id": 16, "amount_cents": 300, "refunded_at": "2026-12-31T23:59:59.999999+00:00"},
+    {"id": 9, "invoice_id": 16, "amount_cents": 400, "refunded_at": "2027-01-01T00:00:00+00:00"},
+]
+
 
 def _parse_dt(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -132,6 +165,76 @@ def seed_small():
         [
             (row["id"], row["invoice_id"], row["amount_cents"], _parse_dt(row["refunded_at"]))
             for row in REFUNDS
+        ],
+    )
+    _seed_multi()
+
+
+def _seed_multi():
+    _bulk(
+        "ledger_workspace",
+        ["id", "slug", "name", "base_currency"],
+        [
+            (row["id"], row["slug"], row["name"], row["base_currency"])
+            for row in MULTI_WORKSPACES
+        ],
+    )
+    _bulk(
+        "ledger_customer",
+        ["id", "workspace_id", "name", "email", "created_at"],
+        [
+            (
+                row["id"],
+                row["workspace_id"],
+                row["name"],
+                row["email"],
+                datetime(2026, 1, 1, 0, row["id"], tzinfo=timezone.utc),
+            )
+            for row in MULTI_CUSTOMERS
+        ],
+    )
+    _bulk(
+        "ledger_invoice",
+        [
+            "id",
+            "workspace_id",
+            "customer_id",
+            "number",
+            "status",
+            "total_cents",
+            "issued_on",
+            "due_on",
+            "created_at",
+        ],
+        [
+            (
+                row["id"],
+                row["workspace_id"],
+                row["customer_id"],
+                row["number"],
+                row["status"],
+                row["total_cents"],
+                date.fromisoformat(row["issued_on"]),
+                date.fromisoformat(row["due_on"]),
+                datetime(2026, 1, 1, 1, row["id"], tzinfo=timezone.utc),
+            )
+            for row in MULTI_INVOICES
+        ],
+    )
+    _bulk(
+        "ledger_payment",
+        ["id", "invoice_id", "amount_cents", "paid_at"],
+        [
+            (row["id"], row["invoice_id"], row["amount_cents"], _parse_dt(row["paid_at"]))
+            for row in MULTI_PAYMENTS
+        ],
+    )
+    _bulk(
+        "ledger_refund",
+        ["id", "invoice_id", "amount_cents", "refunded_at"],
+        [
+            (row["id"], row["invoice_id"], row["amount_cents"], _parse_dt(row["refunded_at"]))
+            for row in MULTI_REFUNDS
         ],
     )
 
@@ -217,16 +320,24 @@ def seed_scale():
             )
         )
         payment_id += 1
-        if index % 4 == 0:
-            refunds.append(
-                (
-                    refund_id,
-                    invoice_id,
-                    max(1, total_cents // 100),
-                    datetime.combine(issued_on + timedelta(days=25), time(9, 0), tzinfo=timezone.utc),
-                )
+        refunds.append(
+            (
+                refund_id,
+                invoice_id,
+                max(1, total_cents // 200),
+                datetime.combine(issued_on + timedelta(days=25), time(9, 0), tzinfo=timezone.utc),
             )
-            refund_id += 1
+        )
+        refund_id += 1
+        refunds.append(
+            (
+                refund_id,
+                invoice_id,
+                max(2, total_cents // 300),
+                datetime.combine(issued_on + timedelta(days=26), time(9, 0), tzinfo=timezone.utc),
+            )
+        )
+        refund_id += 1
 
     for index in range(1, 4001):
         invoice_id = 20_000 + index
