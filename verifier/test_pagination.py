@@ -43,16 +43,50 @@ class CursorPaginationTests(TestCase):
         first = request_json(
             self.client,
             ATLAS + "/invoices",
-            {"as_of": AS_OF, "status": "open", "page_size": 3},
+            {
+                "as_of": AS_OF,
+                "q": "INV-2026",
+                "overdue": "false",
+                "page_size": 2,
+            },
         )
         cursor = first["next_cursor"]
         self.assertIsNotNone(cursor)
-        response = self.client.get(
-            ATLAS + "/invoices",
-            {"as_of": AS_OF, "status": "paid", "page_size": 3, "cursor": cursor},
-        )
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["error"]["code"], "cursor_filter_mismatch")
+        variants = [
+            {
+                "as_of": AS_OF,
+                "q": "INV-2026",
+                "overdue": "false",
+                "status": "open",
+                "page_size": 2,
+                "cursor": cursor,
+            },
+            {
+                "as_of": AS_OF,
+                "q": "INV-2026-001",
+                "overdue": "false",
+                "page_size": 2,
+                "cursor": cursor,
+            },
+            {
+                "as_of": "2026-12-30",
+                "q": "INV-2026",
+                "overdue": "false",
+                "page_size": 2,
+                "cursor": cursor,
+            },
+            {
+                "as_of": AS_OF,
+                "q": "INV-2026",
+                "overdue": "true",
+                "page_size": 2,
+                "cursor": cursor,
+            },
+        ]
+        for params in variants:
+            response = self.client.get(ATLAS + "/invoices", params)
+            self.assertEqual(response.status_code, 400, params)
+            self.assertEqual(response.json()["error"]["code"], "cursor_filter_mismatch")
 
     def test_cursor_page_is_stable_when_a_newer_invoice_is_inserted(self):
         first = request_json(
@@ -72,7 +106,7 @@ class CursorPaginationTests(TestCase):
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 [
-                    15,
+                    19,
                     1,
                     1,
                     "INV-2026-0015",
@@ -131,3 +165,26 @@ class CursorPaginationTests(TestCase):
             [row["id"] for row in by_customer["results"]], [4, 8, 13, 1]
         )
         self.assertEqual([row["id"] for row in by_number["results"]], [10])
+
+    def test_search_backslash_and_mixed_wildcards_are_literal(self):
+        path = "/api/workspaces/search-demo/invoices"
+        checks = {
+            "\\": [17],
+            "%": [17],
+            "_": [17],
+            "\\%": [17],
+            "\\_": [17],
+            "B%k": [],
+            "B_k": [],
+        }
+        for needle, expected_ids in checks.items():
+            data = request_json(
+                self.client,
+                path,
+                {"as_of": AS_OF, "q": needle, "page_size": 100},
+            )
+            self.assertEqual(
+                [row["id"] for row in data["results"]],
+                expected_ids,
+                repr(needle),
+            )
