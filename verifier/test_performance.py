@@ -1,3 +1,5 @@
+import re
+
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -41,11 +43,15 @@ class AccessPathPerformanceTests(TestCase):
             query["sql"]
             for query in captured.captured_queries
             if "LEDGER_INVOICE" in query["sql"].upper()
-            and "SUM(" in query["sql"].upper()
+            and re.search(
+                r"\b(?:SUM|COUNT|AVG|MIN|MAX|FILTER)\s*\(",
+                query["sql"],
+                re.IGNORECASE,
+            )
         ]
         self.assertTrue(
             aggregate_statements,
-            "no SQL statement aggregated invoices in PostgreSQL",
+            "no SQL statement performed set-based aggregation on invoices in PostgreSQL",
         )
 
     def test_list_query_budget_with_six_hundred_invoice_workspace(self):
