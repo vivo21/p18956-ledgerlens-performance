@@ -1,0 +1,10 @@
+Content gate scan (2026-12-29, Asia/Shanghai)
+files_scanned=69
+forbidden_word_hits=0
+exact_clawhunt_api_key_hits=0
+agent_key_prefix_hits=0
+cr_or_bom_or_utf16_files=0
+forbidden_hits=[]
+key_hits=[]
+agent_prefix_hits=[]
+cr_bom=[]

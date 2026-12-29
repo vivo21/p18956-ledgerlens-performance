@@ -116,9 +116,22 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 ## 6. 公开可访问性与全新 clone
 
 公开仓库：`https://github.com/vivo21/p18956-ledgerlens-performance`。
-冻结期间只推送审查分支与变体分支，不推送远程 `main`；受审提交对应
-`review-p18956` 分支。最终远程提交与 clone 复验结果见 `SELF-CHECK.md` §6 和
-[evidence/clone-check.txt](evidence/clone-check.txt)（如已生成）。
+仓库为 public，默认分支设为 `review-p18956`；冻结期间只推送审查分支与变体分支，
+远程 `refs/heads/main` 不存在。
+
+匿名 HTTPS 验证（未携带 GitHub token，关闭 credential helper）：
+
+- 远程 ref `refs/heads/review-p18956` 在克隆时为 `8ea9e1731475d48672a0b444c6a024da5e8f2f63`；
+- 空目录 clone 成功；在全新 clone 中运行 `run.ps1` 自动创建 `.venv`、安装依赖、建库并完成基线
+  28 例：**9 失败 / 19 通过**，原始输出 [clone-baseline.txt](evidence/clone-baseline.txt)；
+- 同一 clone 中分别应用五个补丁：`solution/optimize.patch` 与 `alt/fix.patch` 均 **28/28**，
+  `evade-1/2/3` 均 **26 通过 / 2 失败**；结果汇总
+  [clone-patch-ledger.txt](evidence/clone-patch-ledger.txt)，完整输出
+  `evidence/clone-solution.txt`、`clone-alt.txt`、`clone-evade-1.txt`、`clone-evade-2.txt`、
+  `clone-evade-3.txt`。
+- 在最终文档提交前仅增加文档、清单与证据；代码提交仍为 `5c81dd1` 且所有变体分支 commit
+  之上只增加了本次行尾规范化提交，测试文件与命令未变。最终 HEAD 的匿名 clone 复验由工作台
+  `selfcheck.md` 记录。
 
 ## 7. 结论边界
 
