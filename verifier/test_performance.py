@@ -135,6 +135,11 @@ class AccessPathPerformanceTests(TestCase):
                 {"as_of": AS_OF, "status": "open", "page_size": 20},
             )
         self.assertEqual(len(body["results"]), 20)
+        self.assertLessEqual(
+            len(captured.captured_queries),
+            5,
+            f"status-filtered list emitted {len(captured.captured_queries)} SQL statements",
+        )
         sql = main_invoice_select(captured.captured_queries)
         root, nodes, invoice_nodes = invoice_plan(sql)
         self.assertTrue(nodes)
