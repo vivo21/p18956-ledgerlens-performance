@@ -362,3 +362,38 @@ class SummaryAndListContractTests(TestCase):
             (row["paid_cents"], row["refunded_cents"], row["balance_cents"]),
             (70000, 70000, 70000),
         )
+
+    def test_top_customers_ties_break_by_customer_id_ascending(self):
+        summary = request_json(
+            self.client,
+            "/api/workspaces/tie-demo/summary",
+            {"as_of": AS_OF},
+        )
+        self.assertEqual(
+            summary,
+            {
+                "workspace": {
+                    "slug": "tie-demo",
+                    "name": "Tie Demo",
+                    "currency": "USD",
+                },
+                "as_of": AS_OF,
+                "invoice_count": 2,
+                "open_count": 2,
+                "overdue_count": 2,
+                "billed_cents": 100000,
+                "paid_cents": 0,
+                "refunded_cents": 0,
+                "outstanding_cents": 100000,
+                "aging": {
+                    "current": 0,
+                    "1_30": 100000,
+                    "31_60": 0,
+                    "61_plus": 0,
+                },
+                "top_customers": [
+                    {"id": 10, "name": "Tie B", "outstanding_cents": 50000},
+                    {"id": 11, "name": "Tie A", "outstanding_cents": 50000},
+                ],
+            },
+        )
