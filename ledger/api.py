@@ -382,6 +382,23 @@ def invoices(request, slug):
     rows = list(queryset.order_by("-due_on", "-id")[: page_size + 1])
     has_more = len(rows) > page_size
     page_rows = rows[:page_size]
+    if status is not None:
+        for invoice in page_rows:
+            paid = (
+                Payment.objects.filter(
+                    invoice_id=invoice.id, paid_at__lt=cutoff
+                ).aggregate(total=Sum("amount_cents"))["total"]
+                or 0
+            )
+            refunded = (
+                Refund.objects.filter(
+                    invoice_id=invoice.id, refunded_at__lt=cutoff
+                ).aggregate(total=Sum("amount_cents"))["total"]
+                or 0
+            )
+            invoice.paid_cents = paid
+            invoice.refunded_cents = refunded
+            invoice.balance_cents = invoice.total_cents - paid + refunded
     next_cursor = None
     if has_more:
         last = page_rows[-1]
