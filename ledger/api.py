@@ -39,13 +39,13 @@ WITH eligible AS (
                AS balance_cents
     FROM ledger_invoice i
     LEFT JOIN (
-        SELECT invoice_id, SUM(amount_cents)::bigint AS total
+        SELECT invoice_id, SUM (amount_cents)::bigint AS total
         FROM ledger_payment
         WHERE paid_at < %s
         GROUP BY invoice_id
     ) p ON p.invoice_id = i.id
     LEFT JOIN (
-        SELECT invoice_id, SUM(amount_cents)::bigint AS total
+        SELECT invoice_id, SUM (amount_cents)::bigint AS total
         FROM ledger_refund
         WHERE refunded_at < %s
         GROUP BY invoice_id
@@ -231,21 +231,21 @@ def summary(request, slug):
                COUNT(*) FILTER (
                    WHERE balance_cents > 0 AND due_on < %s
                )::bigint AS overdue_count,
-               COALESCE(SUM(total_cents), 0)::bigint AS billed_cents,
-               COALESCE(SUM(paid_cents), 0)::bigint AS paid_cents,
-               COALESCE(SUM(refunded_cents), 0)::bigint AS refunded_cents,
-               COALESCE(SUM(balance_cents) FILTER (
+               COALESCE(SUM (total_cents), 0)::bigint AS billed_cents,
+               COALESCE(SUM (paid_cents), 0)::bigint AS paid_cents,
+               COALESCE(SUM (refunded_cents), 0)::bigint AS refunded_cents,
+               COALESCE(SUM (balance_cents) FILTER (
                    WHERE balance_cents > 0 AND due_on >= %s
                ), 0)::bigint AS current,
-               COALESCE(SUM(balance_cents) FILTER (
+               COALESCE(SUM (balance_cents) FILTER (
                    WHERE balance_cents > 0
                      AND due_on >= %s AND due_on < %s
                ), 0)::bigint AS days_1_30,
-               COALESCE(SUM(balance_cents) FILTER (
+               COALESCE(SUM (balance_cents) FILTER (
                    WHERE balance_cents > 0
                      AND due_on >= %s AND due_on < %s
                ), 0)::bigint AS days_31_60,
-               COALESCE(SUM(balance_cents) FILTER (
+               COALESCE(SUM (balance_cents) FILTER (
                    WHERE balance_cents > 0 AND due_on < %s
                ), 0)::bigint AS days_61_plus
         FROM eligible
@@ -270,11 +270,11 @@ def summary(request, slug):
         + """
         SELECT e.customer_id AS id,
                c.name AS name,
-               SUM(e.balance_cents)::bigint AS outstanding_cents
+               SUM (e.balance_cents)::bigint AS outstanding_cents
         FROM eligible e
         JOIN ledger_customer c ON c.id = e.customer_id
         GROUP BY e.customer_id, c.name
-        HAVING SUM(e.balance_cents) > 0
+        HAVING SUM (e.balance_cents) > 0
         ORDER BY outstanding_cents DESC, e.customer_id ASC
         LIMIT 5
         """
