@@ -275,7 +275,7 @@ def summary(request, slug):
         JOIN ledger_customer c ON c.id = e.customer_id
         GROUP BY e.customer_id, c.name
         HAVING SUM(e.balance_cents) > 0
-        ORDER BY outstanding_cents DESC, e.customer_id ASC
+        ORDER BY outstanding_cents DESC, e.customer_id DESC
         LIMIT 5
         """
     )
