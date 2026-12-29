@@ -10,12 +10,20 @@ import psycopg
 from psycopg import sql
 
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from verifier.pgruntime import managed_postgres
+
+
 def recreate_database():
-    host = os.environ.setdefault("PGHOST", "127.0.0.1")
-    port = os.environ.setdefault("PGPORT", "5433")
-    user = os.environ.setdefault("PGUSER", "postgres")
-    os.environ.setdefault("PGPASSWORD", "clawhunt123")
-    database = os.environ.setdefault("PGDATABASE", "ledgerlens_measure")
+    host = os.environ.get("PGHOST", "127.0.0.1")
+    port = os.environ.get("PGPORT", "5433")
+    user = os.environ.get("PGUSER", "postgres")
+    if "PGPASSWORD" not in os.environ:
+        raise SystemExit("PGPASSWORD is required when PG_EXTERNAL=1")
+    database = os.environ.get("PGDATABASE", "ledgerlens_measure")
     if not re.fullmatch(r"[A-Za-z0-9_]+", database):
         raise SystemExit("PGDATABASE must contain only letters, digits, and underscores")
     with psycopg.connect(
@@ -33,11 +41,7 @@ def recreate_database():
     return database
 
 
-def measure():
-    database = recreate_database()
-    project_root = Path(__file__).resolve().parent.parent
-    if str(project_root) not in sys.path:
-        sys.path.insert(0, str(project_root))
+def _measure_inner(database):
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "ledgerlens.settings")
     import django
 
@@ -55,10 +59,12 @@ def measure():
     output = {
         "database": database,
         "branch": subprocess.check_output(
-            ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=project_root, text=True
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            cwd=PROJECT_ROOT,
+            text=True,
         ).strip(),
         "commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=project_root, text=True
+            ["git", "rev-parse", "HEAD"], cwd=PROJECT_ROOT, text=True
         ).strip(),
         "measurements": {},
     }
@@ -115,6 +121,14 @@ def measure():
         "total_elapsed_ms": round(total_ms, 3),
     }
     print(json.dumps(output, ensure_ascii=False, indent=2))
+
+
+def measure():
+    os.environ.setdefault("PGDATABASE", "ledgerlens_measure")
+    with managed_postgres(notify=False) as runtime_env:
+        os.environ.update(runtime_env)
+        database = recreate_database()
+        _measure_inner(database)
 
 
 if __name__ == "__main__":
