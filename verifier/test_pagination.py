@@ -106,7 +106,7 @@ class CursorPaginationTests(TestCase):
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 [
-                    19,
+                    21,
                     1,
                     1,
                     "INV-2026-0015",
