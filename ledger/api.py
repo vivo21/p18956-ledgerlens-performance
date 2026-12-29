@@ -222,69 +222,66 @@ def summary(request, slug):
         return _error("invalid_as_of", "as_of must be a YYYY-MM-DD date.")
     cutoff = _cutoff(as_of)
 
-    base_params = [cutoff, cutoff, workspace.id]
-    metrics_sql = (
-        ELIGIBLE_SQL
-        + """
-        SELECT COUNT(*)::bigint AS invoice_count,
-               COUNT(*) FILTER (WHERE status = 'open')::bigint AS open_count,
-               COUNT(*) FILTER (
-                   WHERE balance_cents > 0 AND due_on < %s
-               )::bigint AS overdue_count,
-               COALESCE(SUM(total_cents), 0)::bigint AS billed_cents,
-               COALESCE(SUM(paid_cents), 0)::bigint AS paid_cents,
-               COALESCE(SUM(refunded_cents), 0)::bigint AS refunded_cents,
-               COALESCE(SUM(balance_cents) FILTER (
-                   WHERE balance_cents > 0 AND due_on >= %s
-               ), 0)::bigint AS current,
-               COALESCE(SUM(balance_cents) FILTER (
-                   WHERE balance_cents > 0
-                     AND due_on >= %s AND due_on < %s
-               ), 0)::bigint AS days_1_30,
-               COALESCE(SUM(balance_cents) FILTER (
-                   WHERE balance_cents > 0
-                     AND due_on >= %s AND due_on < %s
-               ), 0)::bigint AS days_31_60,
-               COALESCE(SUM(balance_cents) FILTER (
-                   WHERE balance_cents > 0 AND due_on < %s
-               ), 0)::bigint AS days_61_plus
-        FROM eligible
-        """
-    )
-    metrics_params = base_params + [
-        as_of,
-        as_of,
-        as_of - timedelta(days=30),
-        as_of,
-        as_of - timedelta(days=60),
-        as_of - timedelta(days=30),
-        as_of - timedelta(days=60),
+    invoices = Invoice.objects.filter(
+        workspace=workspace,
+        status__in=[Invoice.STATUS_OPEN, Invoice.STATUS_PAID],
+    ).order_by("id")
+    metrics = {
+        "invoice_count": 0,
+        "open_count": 0,
+        "overdue_count": 0,
+        "billed_cents": 0,
+        "paid_cents": 0,
+        "refunded_cents": 0,
+        "current": 0,
+        "days_1_30": 0,
+        "days_31_60": 0,
+        "days_61_plus": 0,
+    }
+    by_customer = {}
+    for invoice in invoices:
+        paid = (
+            Payment.objects.filter(
+                invoice=invoice, paid_at__lt=cutoff
+            ).aggregate(total=Sum("amount_cents"))["total"]
+            or 0
+        )
+        refunded = (
+            Refund.objects.filter(
+                invoice=invoice, refunded_at__lt=cutoff
+            ).aggregate(total=Sum("amount_cents"))["total"]
+            or 0
+        )
+        outstanding = invoice.total_cents - paid + refunded
+        metrics["invoice_count"] += 1
+        if invoice.status == Invoice.STATUS_OPEN:
+            metrics["open_count"] += 1
+        metrics["billed_cents"] += invoice.total_cents
+        metrics["paid_cents"] += paid
+        metrics["refunded_cents"] += refunded
+        customer = invoice.customer
+        entry = by_customer.setdefault(
+            customer.id,
+            {"id": customer.id, "name": customer.name, "outstanding_cents": 0},
+        )
+        entry["outstanding_cents"] += outstanding
+        if outstanding > 0:
+            if invoice.due_on < as_of:
+                metrics["overdue_count"] += 1
+            days = (as_of - invoice.due_on).days
+            if days <= 0:
+                metrics["current"] += outstanding
+            elif days <= 30:
+                metrics["days_1_30"] += outstanding
+            elif days <= 60:
+                metrics["days_31_60"] += outstanding
+            else:
+                metrics["days_61_plus"] += outstanding
+    top_customers = [
+        item for item in by_customer.values() if item["outstanding_cents"] > 0
     ]
-    with connection.cursor() as cursor:
-        cursor.execute(metrics_sql, metrics_params)
-        columns = [column[0] for column in cursor.description]
-        metrics = dict(zip(columns, cursor.fetchone()))
-
-    top_sql = (
-        ELIGIBLE_SQL
-        + """
-        SELECT e.customer_id AS id,
-               c.name AS name,
-               SUM(e.balance_cents)::bigint AS outstanding_cents
-        FROM eligible e
-        JOIN ledger_customer c ON c.id = e.customer_id
-        GROUP BY e.customer_id, c.name
-        HAVING SUM(e.balance_cents) > 0
-        ORDER BY outstanding_cents DESC, e.customer_id ASC
-        LIMIT 5
-        """
-    )
-    with connection.cursor() as cursor:
-        cursor.execute(top_sql, base_params)
-        top_customers = [
-            {"id": row[0], "name": row[1], "outstanding_cents": row[2]}
-            for row in cursor.fetchall()
-        ]
+    top_customers.sort(key=lambda item: (-item["outstanding_cents"], item["id"]))
+    top_customers = top_customers[:5]
 
     return JsonResponse(
         {
