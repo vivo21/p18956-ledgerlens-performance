@@ -243,10 +243,7 @@ balance_cents    = total_cents - paid_cents + refunded_cents
 - Python 3.10.11、Django 5.1.15、psycopg 3.3.11、pytest 9.2.0、pytest-django 4.11.1；
 - 仓库与文档不含明文数据库口令；随机口令只在单次运行的内存和临时目录中存在。
 
-分支矩阵以 [EVIDENCE.md](EVIDENCE.md) 的原始输出为准：基线 27/36（9 失败），两个参考实现 36/36，
-`evade-1/2` 各 34/36，`evade-3/4` 各 33/36，`evade-5/6` 各 35/36，且失败点各自对应预期缺陷。
-
 ## 7. 题目来源与授权
 
 业务背景、schema、接口契约、固定公式数据、verifier 与两套参考解均为本题新写；没有引用第三方题库、
-客户源代码或真实生产数据。依赖与许可证见 [SOURCES.md](SOURCES.md)。仓库根 [LICENSE](LICENSE) 采用 MIT。
+客户源代码或真实生产数据。依赖与许可证见 [requirements.txt](requirements.txt)。仓库根 LICENSE 采用 MIT。

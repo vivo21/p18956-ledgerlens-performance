@@ -11,7 +11,7 @@ EXCLUDED = {".git", ".venv", "__pycache__", ".pytest_cache"}
 def read_api_key(path):
     if not path.is_file():
         return None
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         match = re.match(r"\s*CLAWHUNT_API_KEY\s*=\s*(.*)\s*$", line)
         if match:
             return match.group(1).strip().strip('"').strip("'")
