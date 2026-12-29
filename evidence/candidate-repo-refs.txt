@@ -1,8 +1,8 @@
 Candidate repository: https://github.com/vivo21/p18956-ledgerlens-candidate
 Anonymous clone command: git -c credential.helper= clone --depth 1 --branch main https://github.com/vivo21/p18956-ledgerlens-candidate.git <dir>
-clone HEAD: 65e5dae1837fbe97c62443544566fc22b19140db
+clone HEAD: bae996ceaf2e529e3915b3aa0eb2851f79912c8d
 git ls-remote --heads origin:
-65e5dae1837fbe97c62443544566fc22b19140db	refs/heads/main
+
 git branch -a in clone:
 * main
   remotes/origin/main

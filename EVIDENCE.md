@@ -1,4 +1,4 @@
-# EVIDENCE — 逐项实测账本（第 4 轮）
+# EVIDENCE — 逐项实测账本（第 5 轮）
 
 记录时间：2026-12-29（Asia/Shanghai）。
 环境、Python/依赖版本、PostgreSQL 服务端版本与许可证读取原文见
@@ -18,23 +18,25 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 | `content_gate.py` 显式 `--agent-env` / `key_check` 修复 | `2f11841374627318eb4882848677c78c16a28454` |
 | 第 4 轮集合聚合断言接受合法空白（verifier） | `3a8fa9031c7270a5cc546d9fd6a03e0da860e650` |
 | 第 4 轮 content_gate BOM 与 TASK 答案引用清理 | `16de721aac1001eadba8e94b87f6949b87dcc7a4` |
-| 候选初始 workspace 仓库（独立公开仓库） | `65e5dae1837fbe97c62443544566fc22b19140db` @ `vivo21/p18956-ledgerlens-candidate` |
-| 十分支矩阵、SQL 量测、静态检查的 main 生成树 | `16de721aac1001eadba8e94b87f6949b87dcc7a4` |
-| `solution-ref` | `76b2388dfdfda7e2459c17479fa08e4eb1e2fa38` |
-| `alt-ref` | `2b46722ddae7ac856b242b71863f58cbca5ac449` |
-| `sum-space-ref`（`SUM (` 合法空白变体） | `b358786d9af526c033b405f18a3fabc02d9c3593` |
-| `evade-1` | `4b8951d25417d8cc7a22123b718b744334d74efa` |
-| `evade-2` | `60cdef24ea8228be2370e73d17c1c08ed6c0f953` |
-| `evade-3` | `8d00f4ad832f6269e1037e8c9674f7b0a6c0405c` |
-| `evade-4`（MIN 代替 SUM） | `eb9ded37cdcbfb2ac6316dbf68ea773a0313b8ba` |
-| `evade-5`（status 过滤 N+1） | `abe91563a39ff1df678fd0660f363577508fbb92` |
-| `evade-6`（并列按 id DESC） | `8ebec68c0203ebf2788297efe565299a32e20eaf` |
+| 第 5 轮集合聚合断言收紧为 SUM 金额列 + evade-7 | `a99f8a047a6d776c7a41bb30a604dd96f11c0070` |
+| 候选初始 workspace 仓库 | `bae996ceaf2e529e3915b3aa0eb2851f79912c8d` @ `vivo21/p18956-ledgerlens-candidate`（初始提交 `65e5dae`） |
+| 十一分支矩阵、SQL 量测、静态检查的 main 生成树 | `a99f8a047a6d776c7a41bb30a604dd96f11c0070` |
+| `solution-ref` | `8d3d137b87b899fec403ce1d42ab1bfb2b04d711` |
+| `alt-ref` | `3ee987b013698f8c6cc8ce2c9a3aae54658d6312` |
+| `sum-space-ref`（`SUM (` 合法空白变体） | `adf572cf36a71fc53815cb8480918e29bed91e72` |
+| `evade-1` | `efd574fe9646012ac2f0303bc777c95dc2fbbbbf` |
+| `evade-2` | `8c547b99789c8a9e9de51a783634e22e21466d58` |
+| `evade-3` | `be2693a1b7560f2a4d609c91d2bdd9de9851760c` |
+| `evade-4`（MIN 代替 SUM） | `d0a16bc5ea3a3d9918a5d40bd23481fa77e41a18` |
+| `evade-5`（status 过滤 N+1） | `f61ef9a307b3f0e2118ed92f8cdadddc7f3ef289` |
+| `evade-6`（并列按 id DESC） | `215f8ee24972927ec38f122cf30a7dd2cf9b54d9` |
+| `evade-7`（COUNT + Python 全量求和） | `3b20d57e81d448c59668c657cab410a435f73374` |
 | 最终公开审查 HEAD | 远程 `review-p18956` 与 `delivery.json` 的 `commit_sha`；末次文档/证据提交不改代码树 |
 
-`main` 只本地存在，审查仓库远程没有 `refs/heads/main`。审查默认分支是 `review-p18956`，买家/审查方不应 checkout `main`。
-**候选交付边界**：候选只拿独立仓库 `vivo21/p18956-ledgerlens-candidate`（见 §2）；本仓库是客户/审查题包，不提供给候选。
+`main` 只本地存在，审查仓库远程没有 `refs/heads/main`。审查默认分支是 `review-p18956`，客户/审查方不应 checkout `main`。
+**候选交付边界**：候选只拿独立仓库 `vivo21/p18956-ledgerlens-candidate`（见 §7）；本仓库是客户/审查题包，不提供给候选。
 
-## 1. 十分支最终判分
+## 1. 十一分支最终判分
 
 命令统一为：`python verifier/run.py`。它先用 `verifier/pgruntime.py` 在本机 PostgreSQL 17 的
 `initdb`/`pg_ctl` 上启动一个临时隔离集群（随机口令，命令结束停止），再执行
@@ -42,23 +44,24 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 
 | 分支 | 完整 commit | 结果 | 原始输出 |
 |---|---|---|---|
-| `main` | `16de721aac1001eadba8e94b87f6949b87dcc7a4` | 9 失败 / 27 通过，exit 1（共 36） | [verifier-main.txt](evidence/verifier-main.txt) |
-| `solution-ref` | `76b2388dfdfda7e2459c17479fa08e4eb1e2fa38` | 36 通过，exit 0 | [verifier-solution-ref.txt](evidence/verifier-solution-ref.txt) |
-| `alt-ref` | `2b46722ddae7ac856b242b71863f58cbca5ac449` | 36 通过，exit 0 | [verifier-alt-ref.txt](evidence/verifier-alt-ref.txt) |
-| `sum-space-ref` | `b358786d9af526c033b405f18a3fabc02d9c3593` | 36 通过，exit 0 | [verifier-sum-space-ref.txt](evidence/verifier-sum-space-ref.txt) |
-| `evade-1` | `4b8951d25417d8cc7a22123b718b744334d74efa` | 2 失败 / 34 通过，exit 1 | [verifier-evade-1.txt](evidence/verifier-evade-1.txt) |
-| `evade-2` | `60cdef24ea8228be2370e73d17c1c08ed6c0f953` | 2 失败 / 34 通过，exit 1 | [verifier-evade-2.txt](evidence/verifier-evade-2.txt) |
-| `evade-3` | `8d00f4ad832f6269e1037e8c9674f7b0a6c0405c` | 3 失败 / 33 通过，exit 1 | [verifier-evade-3.txt](evidence/verifier-evade-3.txt) |
-| `evade-4` | `eb9ded37cdcbfb2ac6316dbf68ea773a0313b8ba` | 3 失败 / 33 通过，exit 1 | [verifier-evade-4.txt](evidence/verifier-evade-4.txt) |
-| `evade-5` | `abe91563a39ff1df678fd0660f363577508fbb92` | 1 失败 / 35 通过，exit 1 | [verifier-evade-5.txt](evidence/verifier-evade-5.txt) |
-| `evade-6` | `8ebec68c0203ebf2788297efe565299a32e20eaf` | 1 失败 / 35 通过，exit 1 | [verifier-evade-6.txt](evidence/verifier-evade-6.txt) |
+| `main` | `a99f8a047a6d776c7a41bb30a604dd96f11c0070` | 9 失败 / 27 通过，exit 1（共 36） | [verifier-main.txt](evidence/verifier-main.txt) |
+| `solution-ref` | `8d3d137b87b899fec403ce1d42ab1bfb2b04d711` | 36 通过，exit 0 | [verifier-solution-ref.txt](evidence/verifier-solution-ref.txt) |
+| `alt-ref` | `3ee987b013698f8c6cc8ce2c9a3aae54658d6312` | 36 通过，exit 0 | [verifier-alt-ref.txt](evidence/verifier-alt-ref.txt) |
+| `sum-space-ref` | `adf572cf36a71fc53815cb8480918e29bed91e72` | 36 通过，exit 0 | [verifier-sum-space-ref.txt](evidence/verifier-sum-space-ref.txt) |
+| `evade-1` | `efd574fe9646012ac2f0303bc777c95dc2fbbbbf` | 2 失败 / 34 通过，exit 1 | [verifier-evade-1.txt](evidence/verifier-evade-1.txt) |
+| `evade-2` | `8c547b99789c8a9e9de51a783634e22e21466d58` | 2 失败 / 34 通过，exit 1 | [verifier-evade-2.txt](evidence/verifier-evade-2.txt) |
+| `evade-3` | `be2693a1b7560f2a4d609c91d2bdd9de9851760c` | 3 失败 / 33 通过，exit 1 | [verifier-evade-3.txt](evidence/verifier-evade-3.txt) |
+| `evade-4` | `d0a16bc5ea3a3d9918a5d40bd23481fa77e41a18` | 3 失败 / 33 通过，exit 1 | [verifier-evade-4.txt](evidence/verifier-evade-4.txt) |
+| `evade-5` | `f61ef9a307b3f0e2118ed92f8cdadddc7f3ef289` | 1 失败 / 35 通过，exit 1 | [verifier-evade-5.txt](evidence/verifier-evade-5.txt) |
+| `evade-6` | `215f8ee24972927ec38f122cf30a7dd2cf9b54d9` | 1 失败 / 35 通过，exit 1 | [verifier-evade-6.txt](evidence/verifier-evade-6.txt) |
+| `evade-7` | `3b20d57e81d448c59668c657cab410a435f73374` | 1 失败 / 35 通过，exit 1 | [verifier-evade-7.txt](evidence/verifier-evade-7.txt) |
 
 机器可读汇总：[evidence/verifier-ledger.txt](evidence/verifier-ledger.txt)。
 
 ### 1.1 基线失败点（9）
 
 - `test_summary_query_budget_with_six_hundred_invoices`：`1622 not less than or equal to 6`
-- `test_summary_uses_set_based_invoice_aggregation`：无同时引用 `ledger_invoice` 与集合聚合的语句
+- `test_summary_uses_set_based_invoice_aggregation`：无对发票金额的 PostgreSQL `SUM`
 - `test_list_query_budget_with_six_hundred_invoice_workspace`：`86 not less than or equal to 5`
 - `test_deep_page_query_count_does_not_grow_with_offset`：`206 not less than or equal to 5`
 - `test_deep_page_plan_scans_at_most_sixty_invoice_rows`：`Seq Scan`
@@ -74,7 +77,7 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 - `alt-ref`：汇总为单条 CTE + `jsonb_agg` 的 top 5；列表为原生 SQL + `LATERAL`；索引使用
   DESC 列序和 `alt_*` 命名；游标是另一套 JSON 结构。
 - `sum-space-ref`：与 `solution-ref` 等价的合法空白变体，把 `ledger/api.py` 原始 SQL 的 11 处
-  `SUM(` 替换为 `SUM (`（`py_compile` exit 0）。外部行为、计划与 SQL 条数均与 `solution-ref` 一致。
+  `SUM(` 替换为 `SUM (`（`py_compile` exit 0）。
 
 三者均 36/36，说明断言不绑定一种 SQL 写法、索引名、函数名、函数名与括号间的空白或游标编码。
 
@@ -82,23 +85,20 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 
 - `evade-1`：`summary query budget`（1622 条）与 `set-based aggregation` 2 红，其余 34 绿。
 - `evade-2`：插入稳定性（OFFSET 导致重复行）与深页计划（`Actual Rows = 601`）2 红，其余 34 绿。
-- `evade-3`：`q=%`、`q=_` 与反斜杠/混合字面搜索 3 红，其余 33 绿；性能与深页均通过。
-- `evade-4`：3 个多笔收款/退款字面求和测试 3 红，其余 33 绿；MIN 代替 SUM 不再通过。
-- `evade-5`：`test_status_filtered_plan_uses_invoice_index_without_sequential_scan` 1 红，
-  报错 `42 not less than or equal to 5 : status-filtered list emitted 42 SQL statements`。
-- `evade-6`：`test_top_customers_ties_break_by_customer_id_ascending` 1 红；
-  其余 35 绿。
+- `evade-3`：`q=%`、`q=_` 与反斜杠/混合字面搜索 3 红，其余 33 绿。
+- `evade-4`：3 个多笔收款/退款字面求和测试 3 红，其余 33 绿。
+- `evade-5`：status 过滤页 42 条 SQL，1 红，其余 35 绿。
+- `evade-6`：top_customers 并列顺序，1 红，其余 35 绿。
+- `evade-7`：summary 先 `COUNT("id")`，再全量取回发票、收款、退款在 Python 累加；SQL 仅 5 条，
+  但新断言要求 `ledger_invoice` 上的 `SUM` 金额聚合，报 1 failed/35 passed，失败在
+  `test_summary_uses_set_based_invoice_aggregation`；其余 35 绿。
 
-## 2. 本轮缺陷处置（D-A / D-B / D-C）
+## 2. 最新缺陷处置（D-D）与人工复核状态
 
-| 缺陷 | 处置与实测 |
+| 项目 | 处置与实测 |
 |---|---|
-| D-A 高：AC3 工程师独立设计复核没有人工复核交接 | 新增任务目录 `human-review.json`（`mode="human"`）与 `human-review.md`，列出 AC3 原文、工程师应检查的 verifier 设计/36 例/参考解/规避样本/性能断言/受审 commit；等待用户确认与外部工程师实际复核签字。**未确认前不声称完成。** 本轮不伪造人工签字。 |
-| D-B 高：初始 workspace 与答案混在同一公开默认分支/仓库 | 新建独立公开仓库 `vivo21/p18956-ledgerlens-candidate`，默认分支 `main`，初始提交 `65e5dae1837fbe97c62443544566fc22b19140db`；只含 33 个文件（TASK、README、LICENSE、.gitattributes、.gitignore、requirements.txt、run.ps1/sh、pytest.ini、manage.py、ledger/、ledgerlens/、verifier/，不含 DESIGN.md）。无 solution/alt/evidence/EVIDENCE/SELF-CHECK、无答案补丁、无答案分支、无本机凭据；远程只有 `main`。匿名 clone 与 `run.ps1` 复跑：基线 **9 failed / 27 passed**，exit 1，见 [candidate-clone-baseline.txt](evidence/candidate-clone-baseline.txt)、[candidate-repo-refs.txt](evidence/candidate-repo-refs.txt)、[candidate-leak-scan.txt](evidence/candidate-leak-scan.txt)、[candidate-ls-files.txt](evidence/candidate-ls-files.txt)。本仓库保留作为客户/审查题包，不提供给候选。 |
-| D-C 中：`SUM(` 字面断言误杀合法 `SUM (` SQL | `verifier/test_performance.py` 改为正则 `\b(?:SUM|COUNT|AVG|MIN|MAX|FILTER)\s*\(`（忽略大小写），同时保留 `ledger_invoice` 条件。新增 `sum-space-ref` 分支；修复前旧断言下为 **1 failed / 35 passed**（[sum-space-prefix.txt](evidence/sum-space-prefix.txt)），修复后 **36 passed**（[sum-space-postfix.txt](evidence/sum-space-postfix.txt)）；`solution-ref`/`alt-ref` 仍 36/36，evade-1…6 结果不变。 |
-
-低风险观察项：`scripts/content_gate.py` 读取 `agent.env` 改用 `utf-8-sig`，带 BOM 的 dummy env
-实测 `key_check=checked`、exit 0，见 [content-gate-bom.txt](evidence/content-gate-bom.txt)。
+| D-D 高：集合聚合断言过宽，COUNT + Python 全量求和 36/36 通过 | 收紧 `verifier/test_performance.py::test_summary_uses_set_based_invoice_aggregation`：要求同一条 SQL 引用 `ledger_invoice`、包含 `\bSUM\s*\(`（允许 `SUM (` 空白）且引用金额列（`total_cents`/`amount_cents`/`paid_cents`/`refunded_cents`/`balance_cents`）。新增 `evade-7`（受审 `review-tmp/r4/variant-pythonsum-count.patch`，summary 先 COUNT 再全量取回三表 Python 求和）。**修复前旧断言下 evade-7 为 36 passed**（[pythonsum-oldverifier.txt](evidence/pythonsum-oldverifier.txt)）；**修复后为 1 failed / 35 passed**（[pythonsum-newverifier.txt](evidence/pythonsum-newverifier.txt)，也见 [verifier-evade-7.txt](evidence/verifier-evade-7.txt)）。`solution-ref`/`alt-ref`/`sum-space-ref` 仍各 36/36。 |
+| D-A 历史人工复核确认 | 前一轮工作台用户确认绑定 commit `da7c6ba2c2c68e47f5b4a27d02e04cdb210749d7`；本轮独立审查（D-D）为 fail 后，工作台将 `human-review-confirmation.json` 置为 `confirmed=false`（`invalidatedAt=2026-12-29T13:49:35.360Z`，原因“独立审查未通过，修复后需重新人工复核”）。修复 D-D 改变了 verifier，已按工作台流程重新写 `human-review.json`（mode=human）等待新 commit 的确认；本轮不声称已重新确认。 |
 
 ## 3. SQL 与时间实测
 
@@ -107,30 +107,24 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 
 | 分支 | 汇总 SQL（600 张） | 列表首页 SQL | 深页第 12 页 SQL | 汇总参考 ms | 深页 12 页总 ms |
 |---|---:|---:|---:|---:|---:|
-| `main` | 1622 | 86 | 206 | 956.511 | 1317.428 |
-| `solution-ref` | 3 | 2 | 2 | 32.320 | 74.893 |
-| `alt-ref` | 2 | 2 | 2 | 42.837 | 36.467 |
-| `sum-space-ref` | 3 | 2 | 2 | 37.245 | 84.057 |
-| `evade-1` | 1622 | 2 | 2 | 991.178 | 70.284 |
-| `evade-2` | 3 | 2 | 2 | 38.659 | 102.549 |
-| `evade-3` | 2 | 2 | 2 | 36.649 | 27.687 |
-| `evade-4` | 3 | 2 | 2 | 47.730 | 114.160 |
-| `evade-5` | 3 | 2 | 2 | 37.189 | 86.831 |
-| `evade-6` | 3 | 2 | 2 | 31.733 | 64.606 |
+| `main` | 1622 | 86 | 206 | 1050.145 | 1415.348 |
+| `solution-ref` | 3 | 2 | 2 | 35.887 | 79.818 |
+| `alt-ref` | 2 | 2 | 2 | 36.860 | 28.406 |
+| `sum-space-ref` | 3 | 2 | 2 | 32.968 | 67.036 |
+| `evade-1` | 1622 | 2 | 2 | 858.232 | 64.110 |
+| `evade-2` | 3 | 2 | 2 | 32.090 | 71.982 |
+| `evade-3` | 2 | 2 | 2 | 36.763 | 29.576 |
+| `evade-4` | 3 | 2 | 2 | 39.092 | 88.994 |
+| `evade-5` | 3 | 2 | 2 | 37.603 | 74.187 |
+| `evade-6` | 3 | 2 | 2 | 32.141 | 63.883 |
+| `evade-7` | 5 | 2 | 2 | 45.139 | 65.614 |
 
-原始 JSON：`evidence/measure-<branch>.json`（十个文件）。
-
-### 3.1 访问模式差
-
-- 600 张发票的汇总从 1,622 条降到 3 条（ORM）/2 条（CTE）；
-- 600 张发票的列表首页从 86 条降到 2 条；
-- 第 12 页（`page_size=50`）从 206 条、全表 `Seq Scan` 4,000 行，降到 2 条、索引扫描 51 行；
-- `perf-600 status=open&page_size=20` 的 SQL 预算由 `evade-5` 的 42 条与参考实现的 2 条区分；
-- `sum-space-ref` 的 SQL 条数与 `solution-ref` 一致（3/2/2），证明空白不改变访问模式。
+原始 JSON：`evidence/measure-<branch>.json`（十一个文件）。
+`evade-7` 的 5 条 SQL 预算本身通过，证明仅靠 SQL 条数不能失败；它由集合聚合断言拒绝。
 
 ## 4. 静态、兼容性与演示数据稳定性
 
-原始终端输出见 [evidence/static-checks.txt](evidence/static-checks.txt)。十个分支均：
+原始终端输出见 [evidence/static-checks.txt](evidence/static-checks.txt)。十一个分支均：
 
 - `manage.py check` → `System check identified no issues (0 silenced).`
 - `manage.py makemigrations --check --dry-run` → `No changes detected`
@@ -140,21 +134,22 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 `seed_demo --reset --invoices 300` 连续两次均 exit 0，`counts=(1,5,300,290,22)`，
 排除代理 id 后的业务键 MD5 均为 `44b8c33200d9a5beb203410242c91283`，`stable = True`。
 
-`PGPORT=5998`、无预启动数据库、无 `PGPASSWORD` 时 `solution-ref` 输出 **36 passed in 3.28s**，
+`PGPORT=5998`、无预启动数据库、无 `PGPASSWORD` 时 `solution-ref` 输出 **36 passed in 3.82s**，
 见 [evidence/pg-selfstart-5998.txt](evidence/pg-selfstart-5998.txt)。
 
 ## 5. verifier 一致性
 
 `pytest.ini`、`verifier/support.py`、`verifier/pgruntime.py`、`verifier/run.py` 与四个 `test_*.py`
-在十个分支的 blob SHA-256 逐文件相同，见 [evidence/verifier-hashes.txt](evidence/verifier-hashes.txt)。
+在十一个分支的 blob SHA-256 逐文件相同，见 [evidence/verifier-hashes.txt](evidence/verifier-hashes.txt)。
 `verifier/DESIGN.md` 与 `verifier/measure.py` 只在审查 `main`/`review-p18956` 树中，不参与 `pytest` 收集；
-候选仓库的 verifier 不含 DESIGN.md。
+候选仓库的 verifier 不含 DESIGN.md。候选仓库 `verifier/test_performance.py` 与审查包逐字节一致，
+见 [evidence/candidate-verifier-hash.txt](evidence/candidate-verifier-hash.txt)（match=True）。
 
 ## 6. 补丁通道
 
 - `solution/optimize.patch`：`main` → `solution-ref`；
 - `alt/fix.patch`：`main` → `alt-ref`；
-- `evidence/evasion/evade-1.patch` … `evade-6.patch`：六个规避样本；
+- `evidence/evasion/evade-1.patch` … `evade-7.patch`：七个规避样本；
 - `sum-space-ref` 为正确等价变体，在 `solution-ref` 代码上只把 SQL 中 `SUM(` 改成 `SUM (`。
 
 在 `main` 上 `git apply --check` 全部 exit 0。重新生成命令：
@@ -165,8 +160,8 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 两个公开仓库，边界不同：
 
 - 候选初始 workspace：`https://github.com/vivo21/p18956-ledgerlens-candidate`，默认分支 `main`，
-  HEAD `65e5dae1837fbe97c62443544566fc22b19140db`，33 个文件，远程只有 `main`。
-  匿名克隆后 `run.ps1` 基线 **9 failed, 27 passed in 19.10s**，见
+  HEAD `bae996ceaf2e529e3915b3aa0eb2851f79912c8d`，33 个文件，远程只有 `main`。
+  匿名克隆后 `run.ps1` 基线 **9 failed, 27 passed in 18.37s**，见
   [candidate-clone-baseline.txt](evidence/candidate-clone-baseline.txt)、
   [candidate-repo-refs.txt](evidence/candidate-repo-refs.txt)、
   [candidate-ls-files.txt](evidence/candidate-ls-files.txt)、
@@ -176,16 +171,15 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
   它不作为候选交付；候选只拿 `p18956-ledgerlens-candidate`。
 
 仓库中的 `evidence/clone-*.txt` 是第 3 轮 commit `a73b537eba92f9a40d6ff824379edc98fede09a0`
-的历史克隆记录；本轮候选初始 workspace 的匿名 clone 记录见
-[candidate-clone-baseline.txt](evidence/candidate-clone-baseline.txt)，最终公开审查 HEAD 的
-clone 结果由工作台任务目录的 `selfcheck.md` 记录。
+的历史克隆记录；候选仓库核验见 `evidence/candidate-*`。最终公开审查 HEAD 的 clone 结果由
+工作台任务目录的 `selfcheck.md` 记录。
 
 ## 8. 结论边界
 
 - 通过证据只覆盖本机 PostgreSQL 17.6、Python 3.10.11 与公开仓库中的最终代码；
-- **D-A 仍未闭环**：AC3 的“工程师独立设计复核”需要外部工程师实际复核与用户确认；
-  `human-review.json`（mode human）已写入，未获得确认前不声称该条完成；
-- D-B/D-C 已按审查要求修复并复跑；仍需独立审查代理下一轮复跑并出具结论；
+- D-D 已按审查要求修复并复跑，仍等待下一轮独立审查结论；
+- 前一轮人工复核确认（绑定 `da7c6ba`）已因独立审查未通过失效；本次 verifier 变更后，新一轮
+  `human-review.json`（mode=human）已写入，等待工作台用户确认；未确认前不声称完成；
 - 本轮未向平台 POST solution，未推送远程 main；
 - 毫秒只作参考，不作通过条件；
 - 所有合成数据、依赖与许可证依据见 [SOURCES.md](SOURCES.md)。

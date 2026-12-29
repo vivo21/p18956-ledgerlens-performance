@@ -1,3 +1,3 @@
-Candidate leak scan of working tree files (excluding .git)
+Candidate leak scan of working tree files (excluding .git and .venv)
 tokens: solution/optimize.patch, alt/fix.patch, evidence/evasion, solution-ref, alt-ref, evade-, EVIDENCE.md, SELF-CHECK.md, C:\Users\Hzj, clawhunt
 hits: none

@@ -14,9 +14,10 @@ BRANCHES = [
     "evade-4",
     "evade-5",
     "evade-6",
+    "evade-7",
 ]
 CANDIDATE_REPO = "https://github.com/vivo21/p18956-ledgerlens-candidate"
-CANDIDATE_COMMIT = "65e5dae1837fbe97c62443544566fc22b19140db"
+CANDIDATE_COMMIT = "bae996ceaf2e529e3915b3aa0eb2851f79912c8d"
 
 
 def text(relative):
@@ -37,15 +38,15 @@ def main():
 
     sections = []
     sections.append(
-        "# 自查报告（执行方 P3–P5 第 4 轮；R1 冻结前）— p18956 LedgerLens"
+        "# 自查报告（执行方 P3–P5 第 5 轮；R1 冻结前）— p18956 LedgerLens"
     )
     sections.append(
         "\n生成时仓库 HEAD：`"
         + head
         + "`（本报告之后只增补克隆/清单类证据文档）。"
         " 本轮没有向平台 `POST solution`，也没有推送交付仓库的远程 `main`。"
-        "\n\n结论：**执行方第 4 轮修复与八道闸门中可自动完成项已完成；"
-        "AC3 的外部工程师人工复核等待用户确认，尚不能声称完成；"
+        "\n\n结论：**执行方第 5 轮修复（D-D）与八道闸门中可自动完成项已完成；"
+        "人工复核确认因本次修改 verifier 失效，已按工作台流程重新写入 `human-review.json`（mode=human）等待确认；"
         "独立审查仍需下一轮出具结论。**"
     )
 
@@ -74,13 +75,14 @@ def main():
     sections.append("\n候选仓库 refs 与文件清单：\n\n" + code(text("evidence/candidate-repo-refs.txt")))
     sections.append("\n候选仓库泄漏扫描：\n\n" + code(text("evidence/candidate-leak-scan.txt")))
 
-    sections.append("\n## 1. 第 4 轮缺陷逐条处置\n")
+    sections.append("\n## 1. 缺陷逐条处置（D-A 历史、D-B、D-C、D-D）\n")
     sections.append(
         "| 缺陷 | 处置 | 可复现证据 |\n"
         "|---|---|---|\n"
-        "| D-A 高：AC3 工程师独立设计复核没有人工复核交接 | 写入 `human-review.json`（`mode=\"human\"`）与 `human-review.md`，列明 AC3 原文、应检查的 verifier 设计/36 例/参考解/规避样本/性能断言/受审 commit；等待用户确认与外部工程师实际复核签字 | 任务目录 `human-review.json`、`human-review.md`；本轮不声称人工复核完成，不伪造签字 |\n"
-        "| D-B 高：初始 workspace 与答案混在同一公开默认分支/仓库 | 新建独立公开仓库 `vivo21/p18956-ledgerlens-candidate`（`main` @ `65e5dae1837fbe97c62443544566fc22b19140db`），候选只含 33 个做题文件；审查仓库保留参考解/证据并标注不提供给候选 | 匿名 clone：基线 9 failed/27 passed，exit 1；远程仅 `main`；无答案补丁/分支/证据/凭证，见 `evidence/candidate-*` |\n"
-        "| D-C 中：`SUM(` 字面断言误杀合法 `SUM (` SQL | 改为正则 `\\b(?:SUM|COUNT|AVG|MIN|MAX|FILTER)\\s*\\(`，保留 `ledger_invoice` 条件；新增正确变体 `sum-space-ref` | 修复前 `sum-space-ref` 1 failed/35 passed；修复后 36 passed；solution-ref/alt-ref 36/36；evade-1…6 结果不变 |"
+        "| D-A 高：AC3 工程师独立设计复核没有人工复核交接 | 前一轮工作台用户确认绑定 commit `da7c6ba2c2c68e47f5b4a27d02e04cdb210749d7`；本轮 D-D 独立审查 fail 后 `human-review-confirmation.json` 变为 `confirmed=false`（`invalidatedAt=2026-12-29T13:49:35.360Z`，原因“独立审查未通过，修复后需重新人工复核”）。修复 D-D 改变了 verifier，已重新写 `human-review.json`/`human-review.md`（mode=human），等待新 commit 的用户确认 | 任务目录 `human-review.json`、`human-review.md`、`human-review-confirmation.json`；本轮不声称已重新确认，不伪造签字 |\n"
+        "| D-B 高：初始 workspace 与答案混在同一公开默认分支/仓库 | 独立公开仓库 `vivo21/p18956-ledgerlens-candidate`（`main` @ `bae996ceaf2e529e3915b3aa0eb2851f79912c8d`，由 `65e5dae` 同步 verifier 后得到），候选只含 33 个做题文件；审查仓库保留参考解/证据并标注不提供给候选 | 匿名 clone：基线 9 failed/27 passed，exit 1；远程仅 `main`；无答案补丁/分支/证据/凭证，见 `evidence/candidate-*` |\n"
+        "| D-C 中：`SUM(` 字面断言误杀合法 `SUM (` SQL | 允许函数名与括号间空白；本轮 D-D 进一步收紧为 `ledger_invoice` + `\\bSUM\\s*\\(` + 金额列，正确空白变体 `sum-space-ref` 仍 36/36 | 历史 `sum-space-ref` 修复前 1 failed/35 passed、修复后 36 passed；当前 `solution-ref`/`alt-ref`/`sum-space-ref` 均 36/36 |\n"
+        "| D-D 高：集合聚合断言过宽，COUNT + Python 全量求和 36/36 通过 | `test_summary_uses_set_based_invoice_aggregation` 要求同一条 SQL 引用 `ledger_invoice`、含 `\\bSUM\\s*\\(` 且引用金额列（`total_cents`/`amount_cents`/`paid_cents`/`refunded_cents`/`balance_cents`）；新增 `evade-7`（受审 `variant-pythonsum-count.patch`，COUNT 后全量取回三表在 Python 求和） | **旧断言下 evade-7 36 passed**（`evidence/pythonsum-oldverifier.txt`）；**新断言下 1 failed/35 passed**（`evidence/pythonsum-newverifier.txt`）；solution-ref/alt-ref/sum-space-ref 各 36/36；其余 evade 结果不变 |"
     )
     sections.append(
         "\n第 3 轮 D7/D8/D9 与第 1 轮 D1/D2/D3/D5/D6 的修复继续保留："
@@ -93,18 +95,18 @@ def main():
     sections.append(
         "| 闸门 | 结论 | 证据 |\n"
         "|---|---|---|\n"
-        "| 4.1 内容与规格 | 通过 | TASK §2–§3 与 36 例逐条对应；集合聚合断言改为空白宽容，不将函数名与括号间空白当要求 |\n"
+        "| 4.1 内容与规格 | 通过 | TASK §2–§3 与 36 例逐条对应；集合聚合断言要求金额 SQL SUM，容忍合法空白，不把 COUNT/AVG/MIN/MAX/FILTER 当金额聚合 |\n"
         "| 4.2 交付物逐项对照 | 通过 | 候选 workspace 独立仓库；审查包含两套参考实现 + sum-space-ref、verifier、来源/授权、证据 |\n"
         "| 4.3 证据覆盖 | 适用范围内通过 | 后端题无界面控件；接口契约、错误、空态、多笔/多日期、超长/非法参数、并发插入游标、性能计划与 SQL 预算由 36 例覆盖 |\n"
-        "| 4.4 测试有效性 | 通过 | 基线 9 红；evade-1/2 各 2 红；evade-3/4 各 3 红；evade-5/6 各 1 红；两个独立实现与 sum-space-ref 36/36；SUM 空白变体修复前 1 红、修复后全绿 |\n"
+        "| 4.4 测试有效性 | 通过 | 基线 9 红；evade-1/2 各 2 红；evade-3/4 各 3 红；evade-5/6/7 各 1 红；两个独立实现与 sum-space-ref 36/36；SUM 空白变体修复前 1 红、修复后全绿；evade-7 旧断言 36 通过、新断言 1 红 |\n"
         "| 4.5 真实输入验证 | 通过（自建题包口径） | 20 张小型夹具 + 4,600 行规模夹具、独立 PostgreSQL oracle；不借第三方语料，边界见 §8 |\n"
         "| 4.6 仓库与可访问性 | 候选仓库通过；审查仓库待最终 clone | 候选仓库匿名 clone、refs、泄漏扫描与基线复跑见 §0；审查仓库默认 `review-p18956`、无远程 main |\n"
         "| 4.7 自述一致性 | 通过 | README/TASK/EVIDENCE 的 36 例、失败数、版本、分支 SHA 回读 `evidence/verifier-*.txt`、`measure-*.json`、`versions.txt` |\n"
         "| 4.8 经济动作 | 通过（待宿主动作） | deadline、escrow、delivery_channel、rework 上限已确认；净收益与分享提醒见 §7；知识包未擅发 |\n"
-        "| 人工复核（AC3） | **未闭环** | `human-review.json` mode=human；等待用户确认与外部工程师实际复核签字，未确认前不声称完成 |"
+        "| 人工复核（AC3） | **需重新确认** | 前一轮确认因本轮 D-D 审查 fail 失效；已重新写 `human-review.json` mode=human，等待新 commit 用户确认，未确认前不声称完成 |"
     )
 
-    sections.append("\n## 3. 十分支最终判分（§4.4 / §4.7）\n")
+    sections.append("\n## 3. 十一分支最终判分（§4.4 / §4.7）\n")
     sections.append(
         "执行命令（每个分支都在真实 checkout 上）：\n\n"
         + code(
@@ -125,7 +127,8 @@ def main():
         + f"| `evade-3` | `{branches['evade-3']}` | 3 failed / 33 passed |\n"
         + f"| `evade-4` | `{branches['evade-4']}` | 3 failed / 33 passed |\n"
         + f"| `evade-5` | `{branches['evade-5']}` | 1 failed / 35 passed |\n"
-        + f"| `evade-6` | `{branches['evade-6']}` | 1 failed / 35 passed |"
+        + f"| `evade-6` | `{branches['evade-6']}` | 1 failed / 35 passed |\n"
+        + f"| `evade-7` | `{branches['evade-7']}` | 1 failed / 35 passed |"
     )
     sections.append("\n机器可读汇总：\n\n" + code(text("evidence/verifier-ledger.txt")))
     for branch in BRANCHES:
@@ -137,9 +140,20 @@ def main():
         "同一个 `sum-space-ref` 代码（b358786）只替换 verifier 测试文件：\n\n"
         "- 修复前断言 `\"SUM(\" in sql.upper()`：1 failed / 35 passed，失败在 "
         "`test_summary_uses_set_based_invoice_aggregation`；\n"
-        "- 修复后正则 `\\b(?:SUM|COUNT|AVG|MIN|MAX|FILTER)\\s*\\(`：36 passed。\n\n"
+        "- 第 4 轮修复后正则 `\\b(?:SUM|COUNT|AVG|MIN|MAX|FILTER)\\s*\\(`：36 passed（该宽正则随后在 D-D 中收紧，见 §4.1）。\n\n"
         "修复前输出：\n\n" + code(text("evidence/sum-space-prefix.txt"))
         + "\n\n修复后输出：\n\n" + code(text("evidence/sum-space-postfix.txt"))
+    )
+
+    sections.append("\n## 4.1 D-D：COUNT + Python 全量求和变体（§4.4）\n")
+    sections.append(
+        "`evade-7` 在 summary 中先做一次 `Invoice...aggregate(_invoice_count=Count(\"id\"))`，"
+        "再全量取回有效发票、全部 Payment、全部 Refund 的 values_list，在 Python 里累加 paid/refunded、"
+        "计算 aging/overdue/top_customers。它只有 5 条 SQL，旧断言因 `COUNT(` 误判通过：\n\n"
+        "旧断言（`\\b(?:SUM|COUNT|AVG|MIN|MAX|FILTER)\\s*\\(`）下 36 passed：\n\n"
+        + code(text("evidence/pythonsum-oldverifier.txt"))
+        + "\n\n新断言（`ledger_invoice` + `\\bSUM\\s*\\(` + 金额列）下 1 failed / 35 passed：\n\n"
+        + code(text("evidence/pythonsum-newverifier.txt"))
     )
 
     sections.append("\n## 5. 静态检查、种子稳定性、环境版本\n")
@@ -182,10 +196,11 @@ def main():
 
     sections.append("\n## 8. 已知取舍、覆盖边界与无法在本轮闭环的事项\n")
     sections.append(
-        "1. **AC3 的外部工程师复核未完成（D-A）**：已写 `human-review.json`（mode human）和说明，"
-        "需工作台用户确认并由真正独立的外部工程师实际复核签字；AI 审查、测试和本报告不能替代签字。"
-        "未确认前不声称 AC3 满足，也不向平台提交。\n"
-        "2. **独立审查下一轮未发生**：本轮审查提出 D-A/D-B/D-C；D-B/D-C 已修复并复跑，"
+        "1. **AC3 的人工复核需重新确认（D-A 历史）**：前一轮工作台用户确认绑定 `da7c6ba`；本轮 D-D 审查 fail 后"
+        "`human-review-confirmation.json` 已变为 `confirmed=false`（原因“独立审查未通过，修复后需重新人工复核”）。"
+        "本轮 verifier 已改变，已重新写 `human-review.json`（mode human）和说明，等待新 commit 的工作台用户确认；"
+        "未确认前不声称 AC3 满足，也不向平台提交。AI 审查与测试不能替代人工复核。\n"
+        "2. **独立审查下一轮未发生**：最新审查提出 D-D；已修复并复跑，"
         "独立审查结论仍需下一轮工作台流程出具。\n"
         "3. **环境前提**：默认入口需要 PostgreSQL 17 的 `initdb`/`pg_ctl` 可执行文件（PATH、`PG_BIN_DIR` 或常见目录）；"
         "不需要预启动数据库、预建库或预知口令；`PG_EXTERNAL=1` 可接已有实例。\n"
@@ -196,8 +211,9 @@ def main():
         "7. **凭证门禁**：不依赖本机用户名路径；无 `--agent-env`/`CLAWHUNT_AGENT_ENV` 或文件不存在时"
         "明确 `key_check=skipped` 并失败；读取 `agent.env` 支持 UTF-8 BOM。\n"
         "8. **候选隔离**：候选仓库与审查仓库分离；候选仓库不含答案/证据/凭证，远程只有 main。\n"
-        "9. **合法表达式宽容**：只把 `ledger_invoice` 与集合聚合函数（允许函数名与括号间空白）"
-        "当作汇总口径；`SUM (` 变体通过，Python 求和仍被拒绝。"
+        "9. **合法表达式与集合聚合**：允许 `SUM (` 的合法空白；集合聚合必须是对金额列的 PostgreSQL `SUM`，"
+        "`ledger_invoice` 与金额列须出现在同一 SQL；COUNT/AVG/MIN/MAX/FILTER 单独出现不足以通过，"
+        "全量 rows 回 Python 求和（`evade-7`）被拒绝。"
     )
 
     sections.append("\n## 9. 内容与凭证纪律\n\n" + code(text("evidence/content-gate.txt")))
@@ -214,6 +230,7 @@ def main():
         "\n## 11. 附录：候选仓库 refs、文件清单与泄漏扫描\n\n"
         + code(text("evidence/candidate-repo-refs.txt"))
         + "\n\n" + code(text("evidence/candidate-leak-scan.txt"))
+        + "\n\n" + code(text("evidence/candidate-verifier-hash.txt"))
     )
     sections.append(
         "\n第 3 轮 `evidence/clone-*.txt` 是 commit `a73b537` 的历史克隆记录；"
