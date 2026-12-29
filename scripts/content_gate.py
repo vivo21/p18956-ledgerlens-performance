@@ -1,3 +1,5 @@
+import argparse
+import os
 import re
 from pathlib import Path
 
@@ -6,8 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXCLUDED = {".git", ".venv", "__pycache__", ".pytest_cache"}
 
 
-def read_api_key():
-    path = Path(r"C:\Users\Hzj\.clawhunt\agent.env")
+def read_api_key(path):
     if not path.is_file():
         return None
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -18,6 +19,20 @@ def read_api_key():
 
 
 def main():
+    parser = argparse.ArgumentParser(
+        description="Scan the delivery tree for forbidden words, credentials, and encoding issues."
+    )
+    parser.add_argument(
+        "--agent-env",
+        default=os.environ.get("CLAWHUNT_AGENT_ENV"),
+        help="Path to the local ClawHunt agent.env; defaults to CLAWHUNT_AGENT_ENV or ~/.clawhunt/agent.env",
+    )
+    args = parser.parse_args()
+    agent_env = (
+        Path(args.agent_env).expanduser()
+        if args.agent_env
+        else Path.home() / ".clawhunt" / "agent.env"
+    )
     files = [
         path
         for path in ROOT.rglob("*")
@@ -40,7 +55,8 @@ def main():
     )
     old_local_password = re.compile(r"\bclawhunt\d{3,}\b", re.IGNORECASE)
     agent_prefix = "cp" + "h_"
-    api_key = read_api_key()
+    api_key = read_api_key(agent_env)
+    key_check = "checked" if api_key else "skipped"
     word_hits = []
     key_hits = []
     prefix_hits = []
@@ -70,8 +86,10 @@ def main():
     lines = [
         "Content gate scan",
         f"files_scanned={len(files)}",
+        f"key_check={key_check}",
         f"forbidden_word_hits={len(word_hits)}",
-        f"exact_clawhunt_api_key_hits={len(key_hits)}",
+        "exact_clawhunt_api_key_hits="
+        + (str(len(key_hits)) if key_check == "checked" else "skipped"),
         f"agent_key_prefix_hits={len(prefix_hits)}",
         f"plaintext_database_password_hits={len(password_hits)}",
         f"old_local_password_pattern_hits={len(old_password_hits)}",
@@ -90,7 +108,8 @@ def main():
     raise SystemExit(
         1
         if (
-            word_hits
+            key_check != "checked"
+            or word_hits
             or key_hits
             or prefix_hits
             or password_hits
