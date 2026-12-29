@@ -91,6 +91,18 @@ class AccessPathPerformanceTests(TestCase):
             [],
             "payment/refund amount rows were fetched without SQL aggregation",
         )
+        row_level_invoice_amount_fetches = [
+            sql
+            for sql in statements
+            if "LEDGER_INVOICE" in sql.upper()
+            and any(column in sql.upper() for column in amount_columns)
+            and not re.search(r"\bSUM\s*\(", sql, re.IGNORECASE)
+        ]
+        self.assertEqual(
+            row_level_invoice_amount_fetches,
+            [],
+            "invoice amount rows were fetched without SQL aggregation",
+        )
 
     def test_list_query_budget_with_six_hundred_invoice_workspace(self):
         with CaptureQueriesContext(connection) as captured:
