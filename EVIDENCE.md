@@ -15,7 +15,7 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 
 | 分支 | 完整 commit | 结果 | 原始输出 |
 |---|---|---|---|
-| `main` | `5c81dd12e8dd11890aa5a11f3c61086952dd865d` | 9 失败 / 19 通过，exit 1 | [verifier-main.txt](evidence/verifier-main.txt) |
+| `main` | `672b3d81a02ff6214f5069c9ada030a870d398e3`（代码树同 `5c81dd1`，后续只增文档/证据） | 9 失败 / 19 通过，exit 1 | [verifier-main.txt](evidence/verifier-main.txt) |
 | `solution-ref` | `661cadb3c42c52ebfc32abe28fccd649824abfb6` | 28 通过，exit 0 | [verifier-solution-ref.txt](evidence/verifier-solution-ref.txt) |
 | `alt-ref` | `597c82876972efb45e88230aaebc624b22e217dd` | 28 通过，exit 0 | [verifier-alt-ref.txt](evidence/verifier-alt-ref.txt) |
 | `evade-1` | `cc8f7fd184bd820c31495448983d3736405c1163` | 2 失败 / 26 通过，exit 1 | [verifier-evade-1.txt](evidence/verifier-evade-1.txt) |
