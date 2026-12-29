@@ -172,3 +172,85 @@ class AccessPathPerformanceTests(TestCase):
             )
             expected_prefix = [row[0] for row in cursor.fetchall()]
         self.assertEqual([row["id"] for row in rows[:600]], expected_prefix)
+
+    def test_scale_summary_and_list_use_exact_multi_row_sums(self):
+        summary = request_json(
+            self.client, PERF + "/summary", {"as_of": AS_OF}
+        )
+        self.assertEqual(
+            summary,
+            {
+                "workspace": {
+                    "slug": "perf-600",
+                    "name": "Perf 600",
+                    "currency": "USD",
+                },
+                "as_of": AS_OF,
+                "invoice_count": 540,
+                "open_count": 300,
+                "overdue_count": 540,
+                "billed_cents": 55178000,
+                "paid_cents": 44924280,
+                "refunded_cents": 459278,
+                "outstanding_cents": 10712998,
+                "aging": {
+                    "current": 0,
+                    "1_30": 498155,
+                    "31_60": 512334,
+                    "61_plus": 9702509,
+                },
+                "top_customers": [
+                    {
+                        "id": 119,
+                        "name": "Synthetic Customer 3-19",
+                        "outstanding_cents": 1164777,
+                    },
+                    {
+                        "id": 115,
+                        "name": "Synthetic Customer 3-15",
+                        "outstanding_cents": 1164684,
+                    },
+                    {
+                        "id": 103,
+                        "name": "Synthetic Customer 3-03",
+                        "outstanding_cents": 1164393,
+                    },
+                    {
+                        "id": 118,
+                        "name": "Synthetic Customer 3-18",
+                        "outstanding_cents": 1083611,
+                    },
+                    {
+                        "id": 114,
+                        "name": "Synthetic Customer 3-14",
+                        "outstanding_cents": 1083510,
+                    },
+                ],
+            },
+        )
+        listing = request_json(
+            self.client,
+            PERF + "/invoices",
+            {"as_of": AS_OF, "q": "INV-PERF-00101", "page_size": 100},
+        )
+        self.assertEqual(
+            listing["results"],
+            [
+                {
+                    "id": 10101,
+                    "number": "INV-PERF-00101",
+                    "status": "paid",
+                    "customer": {
+                        "id": 101,
+                        "name": "Synthetic Customer 3-01",
+                    },
+                    "total_cents": 49819,
+                    "paid_cents": 49819,
+                    "refunded_cents": 415,
+                    "balance_cents": 415,
+                    "currency": "USD",
+                    "issued_on": "2026-04-12",
+                    "due_on": "2026-05-12",
+                }
+            ],
+        )
