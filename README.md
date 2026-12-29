@@ -15,12 +15,12 @@
 | 分支 | 内容 | verifier |
 |---|---|---|
 | 公开基线 `review-p18956`（本地 `main` 同树；远程没有 `main`） | 带 N+1、Python 汇总、OFFSET 游标和缺失复合索引的初始 workspace；含题面、verifier、补丁、证据 | 26 通过 / 9 失败 |
-| `solution-ref` @ `ffceada` | ORM 子查询 + 双侧聚合计 + 等值/范围索引导出的键集游标 | 35 / 35 |
-| `alt-ref` @ `e7dc191` | 单条 CTE/JSON 聚合汇总 + 原生 SQL LATERAL 键集列表 + 另一套索引命名 | 35 / 35 |
-| `evade-1` @ `4c13144` | 列表与索引已修，汇总仍是逐发票 N+1 | 33 通过 / 2 失败（汇总预算与聚合） |
-| `evade-2` @ `f5c2b6f` | SQL 数量已修，游标仍是 OFFSET | 33 通过 / 2 失败（插入稳定性和深页计划） |
-| `evade-3` @ `abc4acf` | 全部性能路径已修，但用户输入 `%` / `_` / 反斜杠未按字面量转义 | 32 通过 / 3 失败（字面搜索） |
-| `evade-4` @ `58514a2` | 完整性能路径，但收款/退款子查询用 MIN 代替 SUM | 32 通过 / 3 失败（多笔求和与截止日） |
+| `solution-ref` @ `4af9b24` | ORM 子查询 + 双侧聚合计 + 等值/范围索引导出的键集游标 | 35 / 35 |
+| `alt-ref` @ `0729149` | 单条 CTE/JSON 聚合汇总 + 原生 SQL LATERAL 键集列表 + 另一套索引命名 | 35 / 35 |
+| `evade-1` @ `23d9224` | 列表与索引已修，汇总仍是逐发票 N+1 | 33 通过 / 2 失败（汇总预算与聚合） |
+| `evade-2` @ `63505b1` | SQL 数量已修，游标仍是 OFFSET | 33 通过 / 2 失败（插入稳定性和深页计划） |
+| `evade-3` @ `b7e952e` | 全部性能路径已修，但用户输入 `%` / `_` / 反斜杠未按字面量转义 | 32 通过 / 3 失败（字面搜索） |
+| `evade-4` @ `cd62bd9` | 完整性能路径，但收款/退款子查询用 MIN 代替 SUM | 32 通过 / 3 失败（多笔求和与截止日） |
 
 本地 `main` 不在冻结期推送到远程 `main`；公开审查分支是 `review-p18956`，远程只有
 `review-p18956` 和六个变体分支（`alt-ref`、`evade-1`、`evade-2`、`evade-3`、`evade-4`、`solution-ref`）。
@@ -34,8 +34,8 @@
 | 第 2 轮共享 verifier / PostgreSQL 自启动修复 | `5f06174` |
 | main 的 `measure.py` 自启动接入 | `29042df` |
 | `run.sh` 的 Windows venv 兼容修复 | `333d932` |
-| 当前各变体 | `solution-ref=ffceada`、`alt-ref=e7dc191`、`evade-1=4c13144`、`evade-2=f5c2b6f`、`evade-3=abc4acf`、`evade-4=58514a2` |
-| 当前证据生成时的 main 树 | `660f645` |
+| 当前各变体 | `solution-ref=4af9b24`、`alt-ref=0729149`、`evade-1=23d9224`、`evade-2=63505b1`、`evade-3=b7e952e`、`evade-4=cd62bd9` |
+| 当前证据生成时的 main 树 | `e21bd66` |
 | 分支矩阵原始输出 | `evidence/verifier-<branch>.txt`、`evidence/verifier-ledger.txt`；生成时分支 commit 见文件与 EVIDENCE.md |
 | SQL 量测 | `evidence/measure-*.json`，每个 JSON 内写有生成时的 `branch` 与 `commit` |
 | 最终公开 HEAD | 远程 `review-p18956` 与 `delivery.json` 的 `commit_sha`；末次文档/证据提交不改代码树 |

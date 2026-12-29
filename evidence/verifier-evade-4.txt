@@ -1,4 +1,4 @@
-managed PostgreSQL 17.6 at 127.0.0.1:56495 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:63818 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -67,4 +67,4 @@ FAILED verifier/test_contract.py::SummaryAndListContractTests::test_utc_cutoff_i
 Diff is 1299 characters long. Set self.maxDiff to None to see it.
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_scale_summary_and_list_use_exact_multi_row_sums - AssertionError: {'wor[191 chars]ts': 22462080, 'refunded_cents': 183658, 'outs[510 chars]52}]} != {'wor[191 chars]ts': 44924280, 'refunded_cents': 459278, 'outs[507 chars]10}]}
 Diff is 2254 characters long. Set self.maxDiff to None to see it.
-======================== 3 failed, 32 passed in 3.65s =========================
+======================== 3 failed, 32 passed in 3.22s =========================

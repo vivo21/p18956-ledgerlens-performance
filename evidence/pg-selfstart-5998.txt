@@ -44,4 +44,4 @@ verifier/test_robustness.py::InputBoundaryTests::test_page_size_boundaries_one_a
 verifier/test_robustness.py::InputBoundaryTests::test_query_whitespace_is_trimmed_and_length_hundred_is_accepted PASSED [ 97%]
 verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_structured_404_for_both_endpoints PASSED [100%]
 
-============================= 35 passed in 3.06s ==============================
+============================= 35 passed in 2.85s ==============================

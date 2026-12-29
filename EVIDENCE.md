@@ -13,13 +13,13 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 | 共享 verifier、测试夹具、自启动 PostgreSQL、无默认口令 | `5f061749136e136885ebd739efea5194048edc6f` |
 | `main` 上 `measure.py` 接入自启动 runtime | `29042df32078a9250b6b9b954713ca7653ed8829` |
 | `run.sh` 的 Windows venv 兼容修复 | `333d9323c66763421930ffa15daea17105b88a21` |
-| 七分支矩阵、SQL 量测、静态检查的 main 生成树 | `660f64571ef1052570fb9fac46470f7659502411` |
-| `solution-ref` | `ffceada2aaf2e92dcd58cff64c9492ea64119666` |
-| `alt-ref` | `e7dc19118e0c8c2fb6e13c07a38f0f630a6e1ed9` |
-| `evade-1` | `4c13144d070bb4f90fa21e45d3f0d1c4b380f2e4` |
-| `evade-2` | `f5c2b6f5768f1d71b8f1d7a678ea98e5221016eb` |
-| `evade-3` | `abc4acf8ea225545060cadd3f723a98ec78cf544` |
-| `evade-4`（MIN 代替 SUM） | `58514a23e9f47591e175b8e96c6d0ba076883edc` |
+| 七分支矩阵、SQL 量测、静态检查的 main 生成树 | `e21bd66a94250de1f69fe80a24ab1dcd84f14e68` |
+| `solution-ref`（含 0002 迁移 LF 规范化） | `4af9b2477f14b39cc89893a5a36329cf06723102` |
+| `alt-ref`（含 0002 迁移 LF 规范化） | `07291492f657a60f4f929750d41189092c198545` |
+| `evade-1` | `23d92249874521b39e09fd5769ca625ce4f996e1` |
+| `evade-2` | `63505b1a58a6fd1677253bba21791e9bf8f0e873` |
+| `evade-3` | `b7e952e305f2e82bf18bd0f5d875f04599058b1f` |
+| `evade-4`（MIN 代替 SUM） | `cd62bd96091cf1a5aeebe0100c584b5c05c59877` |
 | 最终公开 HEAD | 远程 `review-p18956` 与 `delivery.json` 的 `commit_sha`；最后一轮文档/清单提交不改代码树 |
 
 `main` 只本地存在，远程没有 `refs/heads/main`。公开默认分支是 `review-p18956`，买家不应 checkout `main`。
@@ -32,13 +32,13 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 
 | 分支 | 完整 commit | 结果 | 原始输出 |
 |---|---|---|---|
-| `main` | `660f64571ef1052570fb9fac46470f7659502411` | 9 失败 / 26 通过，exit 1（共 35） | [verifier-main.txt](evidence/verifier-main.txt) |
-| `solution-ref` | `ffceada2aaf2e92dcd58cff64c9492ea64119666` | 35 通过，exit 0 | [verifier-solution-ref.txt](evidence/verifier-solution-ref.txt) |
-| `alt-ref` | `e7dc19118e0c8c2fb6e13c07a38f0f630a6e1ed9` | 35 通过，exit 0 | [verifier-alt-ref.txt](evidence/verifier-alt-ref.txt) |
-| `evade-1` | `4c13144d070bb4f90fa21e45d3f0d1c4b380f2e4` | 2 失败 / 33 通过，exit 1 | [verifier-evade-1.txt](evidence/verifier-evade-1.txt) |
-| `evade-2` | `f5c2b6f5768f1d71b8f1d7a678ea98e5221016eb` | 2 失败 / 33 通过，exit 1 | [verifier-evade-2.txt](evidence/verifier-evade-2.txt) |
-| `evade-3` | `abc4acf8ea225545060cadd3f723a98ec78cf544` | 3 失败 / 32 通过，exit 1 | [verifier-evade-3.txt](evidence/verifier-evade-3.txt) |
-| `evade-4` | `58514a23e9f47591e175b8e96c6d0ba076883edc` | 3 失败 / 32 通过，exit 1 | [verifier-evade-4.txt](evidence/verifier-evade-4.txt) |
+| `main` | `e21bd66a94250de1f69fe80a24ab1dcd84f14e68` | 9 失败 / 26 通过，exit 1（共 35） | [verifier-main.txt](evidence/verifier-main.txt) |
+| `solution-ref` | `4af9b2477f14b39cc89893a5a36329cf06723102` | 35 通过，exit 0 | [verifier-solution-ref.txt](evidence/verifier-solution-ref.txt) |
+| `alt-ref` | `07291492f657a60f4f929750d41189092c198545` | 35 通过，exit 0 | [verifier-alt-ref.txt](evidence/verifier-alt-ref.txt) |
+| `evade-1` | `23d92249874521b39e09fd5769ca625ce4f996e1` | 2 失败 / 33 通过，exit 1 | [verifier-evade-1.txt](evidence/verifier-evade-1.txt) |
+| `evade-2` | `63505b1a58a6fd1677253bba21791e9bf8f0e873` | 2 失败 / 33 通过，exit 1 | [verifier-evade-2.txt](evidence/verifier-evade-2.txt) |
+| `evade-3` | `b7e952e305f2e82bf18bd0f5d875f04599058b1f` | 3 失败 / 32 通过，exit 1 | [verifier-evade-3.txt](evidence/verifier-evade-3.txt) |
+| `evade-4` | `cd62bd96091cf1a5aeebe0100c584b5c05c59877` | 3 失败 / 32 通过，exit 1 | [verifier-evade-4.txt](evidence/verifier-evade-4.txt) |
 
 机器可读汇总：[evidence/verifier-ledger.txt](evidence/verifier-ledger.txt)。
 
@@ -81,7 +81,7 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 |---|---|
 | D1 高：多笔收款/退款覆盖缺口 | 小夹具新增 `multi-demo` 2 张发票、4 笔收款、4 笔退款（含 `23:59:59.999999` 与次日 `00:00:00`）；`perf-600` 每张有效发票改为 2 笔收款 + 2 笔退款；新增 3 个精确字面断言；`evade-4` 35 例中 3 失败、32 通过 |
 | D2 中：接口语义缺口 | 游标绑定断言扩展为 `status`/`overdue`/`q`/`as_of`；新增多种损坏/错版本/错类型游标、`status=void&overdue=true` 空集、缺省 `as_of=当前 UTC 日期`、反斜杠与 `%`/`_` 混合字面搜索。`solution-ref`/`alt-ref` 均 35/35 |
-| D3 中：PostgreSQL 不能自启动 | `verifier/pgruntime.py` 用 `initdb`/`pg_ctl` 在临时目录启动隔离 PostgreSQL 17，随机口令、运行结束停止；`verifier/run.py` 默认走此路径。`PGPORT=5998` 且无预启动服务时，`solution-ref` 35 passed in 3.06s，原始输出见 [pg-selfstart-5998.txt](evidence/pg-selfstart-5998.txt) |
+| D3 中：PostgreSQL 不能自启动 | `verifier/pgruntime.py` 用 `initdb`/`pg_ctl` 在临时目录启动隔离 PostgreSQL 17，随机口令、运行结束停止；`verifier/run.py` 默认走此路径。`PGPORT=5998` 且无预启动服务时，`solution-ref` 35 passed in 2.85s，原始输出见 [pg-selfstart-5998.txt](evidence/pg-selfstart-5998.txt) |
 | D4 中：独立复核记录 | 执行方不能自签。本轮 D1/D2/D3/D5/D6 修复并完成自查，等待独立审查代理下一轮复跑与通过结论；通过结论和可访问报告由工作台独立审查流程纳入 `delivery.json`，当前不声称 AC3 已满足 |
 | D5 低：明文数据库口令 | settings/run/measure/SOURCES 的默认口令已移除；自启动集群口令每次随机生成；新增 `scripts/content_gate.py` 扫描 `PGPASSWORD` 字面量与旧口令模式，命中 0 |
 | D6 低：SHA/分支表述 | README 增加提交与证据映射表；本文件 §0 记录证据生成 commit；README 明确远程无 `main`，公开默认分支为 `review-p18956` |
@@ -93,13 +93,13 @@ pytest 9.2.0、pytest-django 4.11.1、PostgreSQL 17.6。
 
 | 分支 | 汇总 SQL（600 张） | 列表首页 SQL | 深页第 12 页 SQL | 汇总参考 ms | 深页 12 页总 ms |
 |---|---:|---:|---:|---:|---:|
-| `main` | 1622 | 86 | 206 | 879.035 | 1249.331 |
-| `solution-ref` | 3 | 2 | 2 | 34.718 | 66.405 |
-| `alt-ref` | 2 | 2 | 2 | 32.141 | 24.717 |
-| `evade-1` | 1622 | 2 | 2 | 844.418 | 71.701 |
-| `evade-2` | 3 | 2 | 2 | 33.258 | 75.400 |
-| `evade-3` | 2 | 2 | 2 | 40.106 | 30.117 |
-| `evade-4` | 3 | 2 | 2 | 33.287 | 66.768 |
+| `main` | 1622 | 86 | 206 | 778.504 | 1087.499 |
+| `solution-ref` | 3 | 2 | 2 | 30.103 | 62.045 |
+| `alt-ref` | 2 | 2 | 2 | 32.261 | 23.319 |
+| `evade-1` | 1622 | 2 | 2 | 833.165 | 63.757 |
+| `evade-2` | 3 | 2 | 2 | 30.453 | 71.380 |
+| `evade-3` | 2 | 2 | 2 | 29.111 | 21.764 |
+| `evade-4` | 3 | 2 | 2 | 30.915 | 62.819 |
 
 原始 JSON：`evidence/measure-<branch>.json`（七个文件）。
 

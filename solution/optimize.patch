@@ -410,7 +410,7 @@ index ad5f868..06e6de9 100644
          json_dumps_params={"ensure_ascii": False},
 diff --git a/ledger/migrations/0002_invoice_inv_ws_due_id_idx_and_more.py b/ledger/migrations/0002_invoice_inv_ws_due_id_idx_and_more.py
 new file mode 100644
-index 0000000..8ef4c09
+index 0000000..5d605d3
 --- /dev/null
 +++ b/ledger/migrations/0002_invoice_inv_ws_due_id_idx_and_more.py
 @@ -0,0 +1,29 @@

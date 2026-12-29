@@ -1,4 +1,4 @@
-managed PostgreSQL 17.6 at 127.0.0.1:56326 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:57136 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -56,4 +56,4 @@ E   AssertionError: [] is not true : no SQL statement aggregated invoices in Pos
 =========================== short test summary info ===========================
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_query_budget_with_six_hundred_invoices - AssertionError: 1622 not less than or equal to 6 : summary emitted 1622 SQL statements
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation - AssertionError: [] is not true : no SQL statement aggregated invoices in PostgreSQL
-======================== 2 failed, 33 passed in 5.50s =========================
+======================== 2 failed, 33 passed in 5.68s =========================
