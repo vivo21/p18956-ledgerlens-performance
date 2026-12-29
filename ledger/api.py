@@ -112,10 +112,10 @@ def _cutoff(as_of):
     )
 
 
-def _encode_cursor(after_due_on, after_id, status, overdue, query, as_of):
+def _encode_cursor(offset, status, overdue, query, as_of):
     payload = {
         "v": 2,
-        "after": [after_due_on.isoformat(), after_id],
+        "offset": offset,
         "filters": [status, overdue, query, as_of.isoformat()],
     }
     raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=True).encode(
@@ -135,23 +135,16 @@ def _decode_cursor(token):
         raise ValueError("invalid cursor") from exc
     if not isinstance(payload, dict) or payload.get("v") != 2:
         raise ValueError("invalid cursor")
-    after = payload.get("after")
+    offset = payload.get("offset")
     filters = payload.get("filters")
     if (
-        not isinstance(after, list)
-        or len(after) != 2
-        or not isinstance(after[0], str)
-        or not isinstance(after[1], int)
-        or after[1] < 1
+        not isinstance(offset, int)
+        or offset < 0
         or not isinstance(filters, list)
         or len(filters) != 4
     ):
         raise ValueError("invalid cursor")
-    try:
-        after_due_on = datetime.strptime(after[0], "%Y-%m-%d").date()
-    except ValueError as exc:
-        raise ValueError("invalid cursor") from exc
-    return after_due_on, after[1], filters
+    return offset, filters
 
 
 def _paid_subquery(cutoff):
@@ -343,12 +336,11 @@ def invoices(request, slug):
         return _error("invalid_as_of", "as_of must be a YYYY-MM-DD date.")
 
     filters = [status, overdue, query, as_of.isoformat()]
-    after_due_on = None
-    after_id = None
+    offset = 0
     cursor = request.GET.get("cursor")
     if cursor is not None:
         try:
-            after_due_on, after_id, cursor_filters = _decode_cursor(cursor)
+            offset, cursor_filters = _decode_cursor(cursor)
         except ValueError:
             return _error("invalid_cursor", "cursor is malformed.")
         if cursor_filters != filters:
@@ -374,19 +366,15 @@ def invoices(request, slug):
             queryset = queryset.filter(overdue_q)
         else:
             queryset = queryset.exclude(overdue_q)
-    if after_due_on is not None:
-        queryset = queryset.filter(
-            Q(due_on__lt=after_due_on)
-            | Q(due_on=after_due_on, id__lt=after_id)
-        )
-    rows = list(queryset.order_by("-due_on", "-id")[: page_size + 1])
+    rows = list(
+        queryset.order_by("-due_on", "-id")[offset : offset + page_size + 1]
+    )
     has_more = len(rows) > page_size
     page_rows = rows[:page_size]
     next_cursor = None
     if has_more:
-        last = page_rows[-1]
         next_cursor = _encode_cursor(
-            last.due_on, last.id, status, overdue, query, as_of
+            offset + len(page_rows), status, overdue, query, as_of
         )
 
     return JsonResponse(
