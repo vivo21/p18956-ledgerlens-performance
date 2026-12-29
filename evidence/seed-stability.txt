@@ -1,0 +1,27 @@
+Database: ledgerlens_seedcheck
+Command: manage.py migrate --noinput
+
+Operations to perform:
+  Apply all migrations: contenttypes, ledger
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying ledger.0001_initial... OK
+stderr: (empty)
+exit=0
+
+Command: manage.py seed_demo --reset --invoices 300 (run 1)
+seeded workspace=atlas-demo invoices=300 payments=290 refunds=22
+stderr: (empty)
+exit=0
+counts workspace/customer/invoice/payment/refund = (1, 5, 300, 290, 22)
+business_checksum_md5 (surrogate ids excluded, stable business keys) = 44b8c33200d9a5beb203410242c91283
+
+Command: manage.py seed_demo --reset --invoices 300 (run 2)
+seeded workspace=atlas-demo invoices=300 payments=290 refunds=22
+stderr: (empty)
+exit=0
+counts workspace/customer/invoice/payment/refund = (1, 5, 300, 290, 22)
+business_checksum_md5 (surrogate ids excluded, stable business keys) = 44b8c33200d9a5beb203410242c91283
+
+stable = True

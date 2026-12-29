@@ -1,0 +1,546 @@
+diff --git a/ledger/api.py b/ledger/api.py
+index ad5f868..9e0875d 100644
+--- a/ledger/api.py
++++ b/ledger/api.py
+@@ -1,13 +1,14 @@
+ import base64
+ import binascii
++import hashlib
+ import json
+ from datetime import date, datetime, time, timedelta, timezone
+ 
+-from django.db.models import Q, Sum
++from django.db import connection
+ from django.http import JsonResponse
+ from django.views.decorators.http import require_GET
+ 
+-from .models import Customer, Invoice, Payment, Refund, Workspace
++from .models import Workspace
+ 
+ 
+ STATUSES = {"open", "paid", "void"}
+@@ -15,6 +16,35 @@ MAX_QUERY_LENGTH = 100
+ MAX_PAGE_SIZE = 100
+ DEFAULT_PAGE_SIZE = 20
+ 
++ELIGIBLE_CTE = """
++WITH eligible AS (
++    SELECT i.id,
++           i.customer_id,
++           i.status,
++           i.total_cents,
++           i.due_on,
++           COALESCE(p.paid, 0)::bigint AS paid_cents,
++           COALESCE(r.refunded, 0)::bigint AS refunded_cents,
++           (i.total_cents - COALESCE(p.paid, 0) + COALESCE(r.refunded, 0))::bigint
++               AS balance_cents
++    FROM ledger_invoice i
++    LEFT JOIN LATERAL (
++        SELECT SUM(amount_cents)::bigint AS paid
++        FROM ledger_payment
++        WHERE invoice_id = i.id
++          AND paid_at < %s
++    ) p ON true
++    LEFT JOIN LATERAL (
++        SELECT SUM(amount_cents)::bigint AS refunded
++        FROM ledger_refund
++        WHERE invoice_id = i.id
++          AND refunded_at < %s
++    ) r ON true
++    WHERE i.workspace_id = %s
++      AND i.status IN ('open', 'paid')
++)
++"""
++
+ 
+ def _error(code, message, status=400):
+     return JsonResponse(
+@@ -72,11 +102,25 @@ def _cutoff(as_of):
+     )
+ 
+ 
+-def _encode_cursor(offset, status, overdue, query, as_of):
++def _like_pattern(value):
++    return "%" + value + "%"
++
++
++def _fingerprint(status, overdue, query, as_of):
++    raw = json.dumps(
++        [status, overdue, query, as_of.isoformat()],
++        separators=(",", ":"),
++        ensure_ascii=True,
++    ).encode("ascii")
++    return hashlib.sha256(raw).hexdigest()[:16]
++
++
++def _encode_cursor(due_on, invoice_id, status, overdue, query, as_of):
+     payload = {
+-        "v": 1,
+-        "offset": offset,
+-        "filters": [status, overdue, query, as_of.isoformat()],
++        "v": "alt1",
++        "due": due_on.isoformat(),
++        "id": invoice_id,
++        "fp": _fingerprint(status, overdue, query, as_of),
+     }
+     raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=True).encode(
+         "ascii"
+@@ -93,52 +137,24 @@ def _decode_cursor(token):
+         payload = json.loads(raw.decode("utf-8"))
+     except (ValueError, UnicodeError, binascii.Error, json.JSONDecodeError) as exc:
+         raise ValueError("invalid cursor") from exc
+-    if not isinstance(payload, dict) or payload.get("v") != 1:
++    if not isinstance(payload, dict) or payload.get("v") != "alt1":
+         raise ValueError("invalid cursor")
+-    offset = payload.get("offset")
+-    filters = payload.get("filters")
++    due_raw = payload.get("due")
++    invoice_id = payload.get("id")
++    fingerprint = payload.get("fp")
+     if (
+-        not isinstance(offset, int)
+-        or offset < 0
+-        or not isinstance(filters, list)
+-        or len(filters) != 4
++        not isinstance(due_raw, str)
++        or not isinstance(invoice_id, int)
++        or invoice_id < 1
++        or not isinstance(fingerprint, str)
++        or len(fingerprint) != 16
+     ):
+         raise ValueError("invalid cursor")
+-    return offset, filters
+-
+-
+-def _paid_and_refunded(invoice, cutoff):
+-    paid = (
+-        Payment.objects.filter(invoice=invoice, paid_at__lt=cutoff).aggregate(
+-            total=Sum("amount_cents")
+-        )["total"]
+-        or 0
+-    )
+-    refunded = (
+-        Refund.objects.filter(invoice=invoice, refunded_at__lt=cutoff).aggregate(
+-            total=Sum("amount_cents")
+-        )["total"]
+-        or 0
+-    )
+-    return paid, refunded
+-
+-
+-def _invoice_row(invoice, cutoff):
+-    paid, refunded = _paid_and_refunded(invoice, cutoff)
+-    customer = invoice.customer
+-    return {
+-        "id": invoice.id,
+-        "number": invoice.number,
+-        "status": invoice.status,
+-        "customer": {"id": customer.id, "name": customer.name},
+-        "total_cents": invoice.total_cents,
+-        "paid_cents": paid,
+-        "refunded_cents": refunded,
+-        "balance_cents": invoice.total_cents - paid + refunded,
+-        "currency": invoice.workspace.base_currency,
+-        "issued_on": invoice.issued_on.isoformat(),
+-        "due_on": invoice.due_on.isoformat(),
+-    }
++    try:
++        due_on = datetime.strptime(due_raw, "%Y-%m-%d").date()
++    except ValueError as exc:
++        raise ValueError("invalid cursor") from exc
++    return due_on, invoice_id, fingerprint
+ 
+ 
+ @require_GET
+@@ -156,51 +172,82 @@ def summary(request, slug):
+     except ValueError:
+         return _error("invalid_as_of", "as_of must be a YYYY-MM-DD date.")
+     cutoff = _cutoff(as_of)
+-
+-    invoices = Invoice.objects.filter(
+-        workspace=workspace, status__in=[Invoice.STATUS_OPEN, Invoice.STATUS_PAID]
+-    ).order_by("id")
+-    invoice_count = 0
+-    open_count = 0
+-    overdue_count = 0
+-    billed_cents = 0
+-    paid_cents = 0
+-    refunded_cents = 0
+-    aging = {"current": 0, "1_30": 0, "31_60": 0, "61_plus": 0}
+-    by_customer = {}
+-
+-    for invoice in invoices:
+-        invoice_count += 1
+-        if invoice.status == Invoice.STATUS_OPEN:
+-            open_count += 1
+-        paid, refunded = _paid_and_refunded(invoice, cutoff)
+-        outstanding = invoice.total_cents - paid + refunded
+-        billed_cents += invoice.total_cents
+-        paid_cents += paid
+-        refunded_cents += refunded
+-        customer = invoice.customer
+-        entry = by_customer.setdefault(
+-            customer.id,
+-            {"id": customer.id, "name": customer.name, "outstanding_cents": 0},
++    sql = (
++        ELIGIBLE_CTE
++        + """
++        , totals AS (
++            SELECT COUNT(*)::int AS invoice_count,
++                   COUNT(*) FILTER (WHERE status = 'open')::int AS open_count,
++                   COUNT(*) FILTER (
++                       WHERE balance_cents > 0 AND due_on < %s
++                   )::int AS overdue_count,
++                   COALESCE(SUM(total_cents), 0)::bigint AS billed_cents,
++                   COALESCE(SUM(paid_cents), 0)::bigint AS paid_cents,
++                   COALESCE(SUM(refunded_cents), 0)::bigint AS refunded_cents,
++                   COALESCE(SUM(balance_cents) FILTER (
++                       WHERE balance_cents > 0 AND due_on >= %s
++                   ), 0)::bigint AS current_cents,
++                   COALESCE(SUM(balance_cents) FILTER (
++                       WHERE balance_cents > 0
++                         AND due_on >= %s AND due_on < %s
++                   ), 0)::bigint AS days_1_30,
++                   COALESCE(SUM(balance_cents) FILTER (
++                       WHERE balance_cents > 0
++                         AND due_on >= %s AND due_on < %s
++                   ), 0)::bigint AS days_31_60,
++                   COALESCE(SUM(balance_cents) FILTER (
++                       WHERE balance_cents > 0 AND due_on < %s
++                   ), 0)::bigint AS days_61_plus
++            FROM eligible
++        ),
++        top_rows AS (
++            SELECT e.customer_id AS id,
++                   c.name AS name,
++                   SUM(e.balance_cents)::bigint AS outstanding_cents
++            FROM eligible e
++            JOIN ledger_customer c ON c.id = e.customer_id
++            GROUP BY e.customer_id, c.name
++            HAVING SUM(e.balance_cents) > 0
++            ORDER BY outstanding_cents DESC, id ASC
++            LIMIT 5
+         )
+-        entry["outstanding_cents"] += outstanding
+-        if outstanding > 0:
+-            if invoice.due_on < as_of:
+-                overdue_count += 1
+-            days_past_due = (as_of - invoice.due_on).days
+-            if days_past_due <= 0:
+-                aging["current"] += outstanding
+-            elif days_past_due <= 30:
+-                aging["1_30"] += outstanding
+-            elif days_past_due <= 60:
+-                aging["31_60"] += outstanding
+-            else:
+-                aging["61_plus"] += outstanding
+-
+-    top_customers = [
+-        item for item in by_customer.values() if item["outstanding_cents"] > 0
++        SELECT t.*,
++               COALESCE(
++                   (
++                       SELECT jsonb_agg(
++                           jsonb_build_object(
++                               'id', id,
++                               'name', name,
++                               'outstanding_cents', outstanding_cents
++                           )
++                           ORDER BY outstanding_cents DESC, id ASC
++                       )
++                       FROM top_rows
++                   ),
++                   '[]'::jsonb
++               ) AS top_customers
++        FROM totals t
++        """
++    )
++    params = [
++        cutoff,
++        cutoff,
++        workspace.id,
++        as_of,
++        as_of,
++        as_of - timedelta(days=30),
++        as_of,
++        as_of - timedelta(days=60),
++        as_of - timedelta(days=30),
++        as_of - timedelta(days=60),
+     ]
+-    top_customers.sort(key=lambda item: (-item["outstanding_cents"], item["id"]))
++    with connection.cursor() as cursor:
++        cursor.execute(sql, params)
++        columns = [column[0] for column in cursor.description]
++        metrics = dict(zip(columns, cursor.fetchone()))
++    top_customers = metrics["top_customers"]
++    if isinstance(top_customers, str):
++        top_customers = json.loads(top_customers)
+ 
+     return JsonResponse(
+         {
+@@ -210,15 +257,22 @@ def summary(request, slug):
+                 "currency": workspace.base_currency,
+             },
+             "as_of": as_of.isoformat(),
+-            "invoice_count": invoice_count,
+-            "open_count": open_count,
+-            "overdue_count": overdue_count,
+-            "billed_cents": billed_cents,
+-            "paid_cents": paid_cents,
+-            "refunded_cents": refunded_cents,
+-            "outstanding_cents": billed_cents - paid_cents + refunded_cents,
+-            "aging": aging,
+-            "top_customers": top_customers[:5],
++            "invoice_count": metrics["invoice_count"],
++            "open_count": metrics["open_count"],
++            "overdue_count": metrics["overdue_count"],
++            "billed_cents": metrics["billed_cents"],
++            "paid_cents": metrics["paid_cents"],
++            "refunded_cents": metrics["refunded_cents"],
++            "outstanding_cents": metrics["billed_cents"]
++            - metrics["paid_cents"]
++            + metrics["refunded_cents"],
++            "aging": {
++                "current": metrics["current_cents"],
++                "1_30": metrics["days_1_30"],
++                "31_60": metrics["days_31_60"],
++                "61_plus": metrics["days_61_plus"],
++            },
++            "top_customers": top_customers,
+         },
+         json_dumps_params={"ensure_ascii": False},
+     )
+@@ -251,61 +305,121 @@ def invoices(request, slug):
+             return _error("invalid_q", "q must be at most 100 characters.")
+         return _error("invalid_as_of", "as_of must be a YYYY-MM-DD date.")
+ 
+-    filters = [status, overdue, query, as_of.isoformat()]
+-    offset = 0
++    fingerprint = _fingerprint(status, overdue, query, as_of)
++    after_due_on = None
++    after_id = None
+     cursor = request.GET.get("cursor")
+     if cursor is not None:
+         try:
+-            offset, cursor_filters = _decode_cursor(cursor)
++            after_due_on, after_id, cursor_fingerprint = _decode_cursor(cursor)
+         except ValueError:
+             return _error("invalid_cursor", "cursor is malformed.")
+-        if cursor_filters != filters:
++        if cursor_fingerprint != fingerprint:
+             return _error(
+                 "cursor_filter_mismatch",
+                 "cursor belongs to a different filter set.",
+             )
+ 
+     cutoff = _cutoff(as_of)
+-    queryset = Invoice.objects.filter(workspace=workspace).order_by("-due_on", "-id")
++    params = [cutoff, cutoff, workspace.id]
++    inner = """
++        SELECT i.id,
++               i.number,
++               i.status,
++               i.customer_id,
++               c.name AS customer_name,
++               i.total_cents,
++               COALESCE(p.paid, 0)::bigint AS paid_cents,
++               COALESCE(r.refunded, 0)::bigint AS refunded_cents,
++               (
++                   i.total_cents - COALESCE(p.paid, 0) + COALESCE(r.refunded, 0)
++               )::bigint AS balance_cents,
++               i.issued_on,
++               i.due_on
++        FROM ledger_invoice i
++        JOIN ledger_customer c ON c.id = i.customer_id
++        LEFT JOIN LATERAL (
++            SELECT SUM(amount_cents)::bigint AS paid
++            FROM ledger_payment
++            WHERE invoice_id = i.id
++              AND paid_at < %s
++        ) p ON true
++        LEFT JOIN LATERAL (
++            SELECT SUM(amount_cents)::bigint AS refunded
++            FROM ledger_refund
++            WHERE invoice_id = i.id
++              AND refunded_at < %s
++        ) r ON true
++        WHERE i.workspace_id = %s
++    """
+     if status is not None:
+-        queryset = queryset.filter(status=status)
++        inner += " AND i.status = %s"
++        params.append(status)
+     if query:
+-        queryset = queryset.filter(
+-            Q(number__icontains=query) | Q(customer__name__icontains=query)
++        pattern = _like_pattern(query)
++        inner += (
++            " AND (i.number ILIKE %s ESCAPE '\\'"
++            " OR c.name ILIKE %s ESCAPE '\\')"
+         )
+-
+-    if overdue is None:
+-        window = list(queryset[offset : offset + page_size + 1])
+-        rows = [_invoice_row(invoice, cutoff) for invoice in window]
+-        has_more = len(rows) > page_size
+-        page_rows = rows[:page_size]
+-    else:
+-        all_rows = [_invoice_row(invoice, cutoff) for invoice in queryset.iterator()]
+-        filtered = []
+-        for row in all_rows:
+-            is_overdue = (
+-                row["status"] != Invoice.STATUS_VOID
+-                and row["balance_cents"] > 0
+-                and row["due_on"] < as_of.isoformat()
++        params.extend([pattern, pattern])
++    if after_due_on is not None:
++        inner += " AND (i.due_on, i.id) < (%s::date, %s::bigint)"
++        params.extend([after_due_on, after_id])
++
++    outer = "SELECT * FROM rows"
++    if overdue is not None:
++        if overdue:
++            outer += (
++                " WHERE status <> 'void'"
++                " AND balance_cents > 0 AND due_on < %s"
+             )
+-            if is_overdue == overdue:
+-                filtered.append(row)
+-        window = filtered[offset : offset + page_size + 1]
+-        has_more = len(window) > page_size
+-        page_rows = window[:page_size]
+-
++        else:
++            outer += (
++                " WHERE NOT (status <> 'void'"
++                " AND balance_cents > 0 AND due_on < %s)"
++            )
++        params.append(as_of)
++    outer += " ORDER BY due_on DESC, id DESC LIMIT %s"
++    params.append(page_size + 1)
++    sql = "WITH rows AS (" + inner + ") " + outer
++
++    with connection.cursor() as cursor:
++        cursor.execute(sql, params)
++        columns = [column[0] for column in cursor.description]
++        fetched = [dict(zip(columns, row)) for row in cursor.fetchall()]
++
++    has_more = len(fetched) > page_size
++    page_rows = fetched[:page_size]
+     next_cursor = None
+     if has_more:
++        last = page_rows[-1]
+         next_cursor = _encode_cursor(
+-            offset + len(page_rows), status, overdue, query, as_of
++            last["due_on"], last["id"], status, overdue, query, as_of
+         )
+ 
++    results = [
++        {
++            "id": row["id"],
++            "number": row["number"],
++            "status": row["status"],
++            "customer": {"id": row["customer_id"], "name": row["customer_name"]},
++            "total_cents": row["total_cents"],
++            "paid_cents": row["paid_cents"],
++            "refunded_cents": row["refunded_cents"],
++            "balance_cents": row["balance_cents"],
++            "currency": workspace.base_currency,
++            "issued_on": row["issued_on"].isoformat(),
++            "due_on": row["due_on"].isoformat(),
++        }
++        for row in page_rows
++    ]
++
+     return JsonResponse(
+         {
+             "workspace": workspace.slug,
+             "as_of": as_of.isoformat(),
+             "page_size": page_size,
+-            "results": page_rows,
++            "results": results,
+             "next_cursor": next_cursor,
+         },
+         json_dumps_params={"ensure_ascii": False},
+diff --git a/ledger/migrations/0002_invoice_alt_inv_ws_due_id_and_more.py b/ledger/migrations/0002_invoice_alt_inv_ws_due_id_and_more.py
+new file mode 100644
+index 0000000..dc2bea4
+--- /dev/null
++++ b/ledger/migrations/0002_invoice_alt_inv_ws_due_id_and_more.py
+@@ -0,0 +1,29 @@
++# Generated by Django 5.1.15 on 2026-12-29 02:11
++
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [
++        ('ledger', '0001_initial'),
++    ]
++
++    operations = [
++        migrations.AddIndex(
++            model_name='invoice',
++            index=models.Index(fields=['workspace', '-due_on', '-id'], name='alt_inv_ws_due_id'),
++        ),
++        migrations.AddIndex(
++            model_name='invoice',
++            index=models.Index(fields=['workspace', 'status', '-due_on', '-id'], name='alt_inv_ws_status_due_id'),
++        ),
++        migrations.AddIndex(
++            model_name='payment',
++            index=models.Index(fields=['invoice', '-paid_at'], name='alt_pay_inv_paid'),
++        ),
++        migrations.AddIndex(
++            model_name='refund',
++            index=models.Index(fields=['invoice', '-refunded_at'], name='alt_ref_inv_refunded'),
++        ),
++    ]
+diff --git a/ledger/models.py b/ledger/models.py
+index b96a46f..0fc17a5 100644
+--- a/ledger/models.py
++++ b/ledger/models.py
+@@ -53,6 +53,16 @@ class Invoice(models.Model):
+ 
+     class Meta:
+         ordering = ["id"]
++        indexes = [
++            models.Index(
++                fields=["workspace", "-due_on", "-id"],
++                name="alt_inv_ws_due_id",
++            ),
++            models.Index(
++                fields=["workspace", "status", "-due_on", "-id"],
++                name="alt_inv_ws_status_due_id",
++            ),
++        ]
+         constraints = [
+             models.UniqueConstraint(
+                 fields=["workspace", "number"],
+@@ -77,6 +87,12 @@ class Payment(models.Model):
+ 
+     class Meta:
+         ordering = ["id"]
++        indexes = [
++            models.Index(
++                fields=["invoice", "-paid_at"],
++                name="alt_pay_inv_paid",
++            )
++        ]
+         constraints = [
+             models.CheckConstraint(
+                 condition=models.Q(amount_cents__gt=0),
+@@ -94,6 +110,12 @@ class Refund(models.Model):
+ 
+     class Meta:
+         ordering = ["id"]
++        indexes = [
++            models.Index(
++                fields=["invoice", "-refunded_at"],
++                name="alt_ref_inv_refunded",
++            )
++        ]
+         constraints = [
+             models.CheckConstraint(
+                 condition=models.Q(amount_cents__gt=0),
