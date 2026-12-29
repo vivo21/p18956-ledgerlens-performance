@@ -15,7 +15,7 @@
 - 插入新行后旧游标是否重复/漏行。
 
 不约束索引名字、SQL 是否用 ORM、游标编码格式或函数命名。`solution-ref` 与 `alt-ref`
-在模型索引名、汇总写法、列表 SQL 和游标编码上都不同，同一套 35 例均通过。
+在模型索引名、汇总写法、列表 SQL 和游标编码上都不同，同一套 36 例均通过。
 
 ## 2. 夹具与独立性
 
@@ -36,6 +36,7 @@
 - 同一张发票 2 笔收款和 2 笔退款，正常日期与 `23:59:59.999999` / 次日 `00:00:00` 混合；
 - `status=void` 且带正余额时，`overdue=true` 为空，`overdue=false` 返回原行；
 - 客户名同时含反斜杠、`%`、`_`，用于检查字面 `LIKE` 转义。
+- `tie-demo` 两位客户各欠 `50000` 分且按 id 逆序插入，检查 `top_customers` 的 `customer_id ASC`。
 
 期望值以人工计算的字典写在 `test_contract.py` 中；例如 2026-12-31 汇总的
 `313500` 未收、`6` 张逾期、四档 `42000/85000/60000/127000` 可以直接按
@@ -67,6 +68,8 @@
 
 `summary` 的额外聚合断言要求存在同时包含 `ledger_invoice` 与 `SUM(` 的语句，
 阻止“把全部发票一次读进 Python，用 SUM 在 Python 里算”的规避评分得满分。
+`status=open` 过滤页除计划断言外还检查 SQL 条数 ≤5，直接抓住 `evade-5` 的 42 条重算路径。
+`tie-demo` 让两家客户欠款相同并按 id 逆序插入，直接抓住 `evade-6` 的降序并列顺序。
 
 ### 3.2 为什么看扫描行数，不只看 EXPLAIN 节点
 
@@ -86,16 +89,16 @@
 | 工单 AC | 证据 |
 |---|---|
 | 完整题：说明 + 初始 workspace + 参考解 + verifier | `README.md`、`TASK.md`、公开基线 `review-p18956`、`solution-ref`/`alt-ref`、`verifier/`、`evidence/` |
-| 独立启动、稳定复现 | `run.sh`/`run.ps1` → `verifier/run.py` 用 PostgreSQL 17 的 `initdb`/`pg_ctl` 自启动临时集群、创建库并 `--create-db`；`evidence/verifier-ledger.txt` 七分支输出；全新 clone 复验见 `SELF-CHECK.md` |
-| verifier 覆盖功能/回归/正确性/性能 | 35 例：10 接口契约 + 8 分页/搜索 + 10 访问模式/规模准确性 + 7 参数边界 |
-| 不完整与规避不通过，不同正确实现均通过 | 基线 26/35；evade-1/2 各 33/35；evade-3/4 各 32/35；solution-ref/alt-ref 各 35/35 |
+| 独立启动、稳定复现 | `run.sh`/`run.ps1` → `verifier/run.py` 用 PostgreSQL 17 的 `initdb`/`pg_ctl` 自启动临时集群、创建库并 `--create-db`；`evidence/verifier-ledger.txt` 九分支输出；全新 clone 复验见 `SELF-CHECK.md` |
+| verifier 覆盖功能/回归/正确性/性能 | 36 例：11 接口契约 + 8 分页/搜索 + 10 访问模式/规模准确性 + 7 参数边界 |
+| 不完整与规避不通过，不同正确实现均通过 | 基线 27/36；evade-1/2 各 34/36；evade-3/4 各 33/36；evade-5/6 各 35/36；solution-ref/alt-ref 各 36/36 |
 | 来源与授权 | `SOURCES.md`、`LICENSE`、`requirements.txt`、`evidence/versions.txt` |
 
 ## 5. 独立复核清单
 
 独立复核者应只拿 `TASK.md` 和本仓库自行重跑，不先看作者结论：
 
-1. 不设置外部 PG、运行 `verifier/run.py`，确认它自行启动 PostgreSQL 17 并在 `solution-ref`/`alt-ref` 上让 35 例全过；
+1. 不设置外部 PG、运行 `verifier/run.py`，确认它自行启动 PostgreSQL 17 并在 `solution-ref`/`alt-ref` 上让 36 例全过；
 2. 在公开基线上确认至少 9 例失败，并逐条核对失败点与 `TASK.md` 的缺陷描述；
 3. 自建 5 个夹具没有覆盖的输入，例如 `as_of` 为闰日、跨币种 workspace、`page_size=1` 连翻 4,000 行、`q` 的混合转义组合、空 workspace；
 4. 核对 `pg_index`/`EXPLAIN` 断言不是自证，`SUM(` 断言不能用 Python 求和绕过；

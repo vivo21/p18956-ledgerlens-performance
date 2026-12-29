@@ -181,11 +181,11 @@ balance_cents    = total_cents - paid_cents + refunded_cents
 - 允许：用 ORM 子查询、原生 SQL、CTE、LATERAL、窗口函数或组合实现；索引命名和游标编码不作限制。
 - 本题只考单进程 Django + PostgreSQL 下的查询路径；不把毫秒耗时写成断言。`measure.py` 的耗时只作参考。
 
-## 5. 评分器的 35 例
+## 5. 评分器的 36 例
 
 测试文件分组如下，组内测试名即验收点：
 
-### 5.1 `verifier/test_contract.py`（10 例）
+### 5.1 `verifier/test_contract.py`（11 例）
 
 字面期望值采用人工计算的小型夹具，不用实现生成快照：
 
@@ -196,6 +196,7 @@ balance_cents    = total_cents - paid_cents + refunded_cents
 - `multi-demo` 同一发票多笔收款、多笔退款的汇总与列表精确求和；
 - UTC 截止日 `23:59:59.999999` 包含与次日 `00:00:00` 排除的多笔混合；
 - `status=void&overdue=true` 空集，`overdue=false` 返回 `void` 行及其余额。
+- `tie-demo` 两位客户欠款相同且按 id 逆序建行，`top_customers` 必须按 `customer_id ASC` 排列。
 
 ### 5.2 `verifier/test_pagination.py`（8 例）
 
@@ -214,7 +215,7 @@ balance_cents    = total_cents - paid_cents + refunded_cents
 - 4,000 张发票第 1–12 页每页 ≤5 条且第 1/12 页条数相等；
 - 第 12 页计划无 `Seq Scan`，实际发票扫描行数 ≤60；
 - 两组索引列序前缀；
-- `status=open` 计划无 `Seq Scan`、无 `Sort`；
+- `status=open` 计划无 `Seq Scan`、无 `Sort`，同一请求 SQL 条数 ≤5；
 - 深页前 600 行 id 与独立 PostgreSQL `ORDER BY due_on DESC, id DESC` 完全一致。
 - `perf-600` 的汇总全字段字面期望与 `q=INV-PERF-00101` 的多笔金额行，直接校验 `paid_cents/refunded_cents/balance_cents`。
 
@@ -228,7 +229,7 @@ balance_cents    = total_cents - paid_cents + refunded_cents
 - 损坏 base64、非 JSON、数组、错版本与错类型游标的 `invalid_cursor`；
 - 未传 `as_of` 时汇总与列表都返回当前 UTC 日期。
 
-合计 10 + 8 + 10 + 7 = 35 例。任何 1 例失败即整体判分器非零退出。
+合计 11 + 8 + 10 + 7 = 36 例。任何 1 例失败即整体判分器非零退出。
 
 ## 6. 复现命令
 
@@ -242,8 +243,8 @@ balance_cents    = total_cents - paid_cents + refunded_cents
 - Python 3.10.11、Django 5.1.15、psycopg 3.3.11、pytest 9.2.0、pytest-django 4.11.1；
 - 仓库与文档不含明文数据库口令；随机口令只在单次运行的内存和临时目录中存在。
 
-分支矩阵以 [EVIDENCE.md](EVIDENCE.md) 的原始输出为准：基线 26/35（9 失败），两个参考实现 35/35，
-`evade-1/2` 各 33/35，`evade-3/4` 各 32/35，且失败点各自对应预期缺陷。
+分支矩阵以 [EVIDENCE.md](EVIDENCE.md) 的原始输出为准：基线 27/36（9 失败），两个参考实现 36/36，
+`evade-1/2` 各 34/36，`evade-3/4` 各 33/36，`evade-5/6` 各 35/36，且失败点各自对应预期缺陷。
 
 ## 7. 题目来源与授权
 

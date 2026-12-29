@@ -1,4 +1,4 @@
-===== main e21bd66a94250de1f69fe80a24ab1dcd84f14e68 =====
+===== main 25bd9e74bcfafcb4a7ba65ea876873fccce76e77 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -8,7 +8,7 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== solution-ref 4af9b2477f14b39cc89893a5a36329cf06723102 =====
+===== solution-ref 044da969a9f5694daec548dfacaab0392315d7e4 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -18,7 +18,7 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== alt-ref 07291492f657a60f4f929750d41189092c198545 =====
+===== alt-ref 13c67ff39d537cc832d1131b086cd53d4cc66ec7 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -28,7 +28,7 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== evade-1 23d92249874521b39e09fd5769ca625ce4f996e1 =====
+===== evade-1 8f561d7140199dc16a1404894b37245f0f848f68 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -38,7 +38,7 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== evade-2 63505b1a58a6fd1677253bba21791e9bf8f0e873 =====
+===== evade-2 93b8a3047354b4ef03e5482d23c20b7e0da784b8 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -48,7 +48,7 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== evade-3 b7e952e305f2e82bf18bd0f5d875f04599058b1f =====
+===== evade-3 db0722c190dcc98df4ae6f702f805ca562d49336 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -58,7 +58,27 @@ exit=0
 --- python -m compileall -q ledger ledgerlens verifier ---
 
 exit=0
-===== evade-4 cd62bd96091cf1a5aeebe0100c584b5c05c59877 =====
+===== evade-4 8eb013b054ceeb925b4e1fc8472be853ce74115b =====
+--- manage.py check ---
+System check identified no issues (0 silenced).
+exit=0
+--- manage.py makemigrations --check --dry-run ---
+No changes detected
+exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
+
+exit=0
+===== evade-5 01ac149cb1d73742343e9b3dde170d3f2b20608e =====
+--- manage.py check ---
+System check identified no issues (0 silenced).
+exit=0
+--- manage.py makemigrations --check --dry-run ---
+No changes detected
+exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
+
+exit=0
+===== evade-6 3d8d0ca54f226d5dff0fc4b0f70a457289214014 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
