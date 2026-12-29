@@ -39,6 +39,7 @@ class AccessPathPerformanceTests(TestCase):
     def test_summary_uses_set_based_invoice_aggregation(self):
         with CaptureQueriesContext(connection) as captured:
             request_json(self.client, PERF + "/summary", {"as_of": AS_OF})
+        statements = [query["sql"] for query in captured.captured_queries]
         amount_columns = (
             "TOTAL_CENTS",
             "AMOUNT_CENTS",
@@ -47,20 +48,48 @@ class AccessPathPerformanceTests(TestCase):
             "BALANCE_CENTS",
         )
         aggregate_statements = [
-            query["sql"]
-            for query in captured.captured_queries
-            if "LEDGER_INVOICE" in query["sql"].upper()
+            sql
+            for sql in statements
+            if "LEDGER_INVOICE" in sql.upper()
             and re.search(
                 r"\bSUM\s*\(",
-                query["sql"],
+                sql,
                 re.IGNORECASE,
             )
-            and any(column in query["sql"].upper() for column in amount_columns)
+            and any(column in sql.upper() for column in amount_columns)
         ]
         self.assertTrue(
             aggregate_statements,
             "no SQL statement summed invoice amounts in PostgreSQL "
             "(COUNT-only or Python-side totals are not accepted)",
+        )
+        for table, label in (
+            ("LEDGER_PAYMENT", "payment"),
+            ("LEDGER_REFUND", "refund"),
+        ):
+            self.assertTrue(
+                any(
+                    table in sql.upper()
+                    and re.search(
+                        r"\bSUM\s*\([^)]*AMOUNT_CENTS",
+                        sql,
+                        re.IGNORECASE,
+                    )
+                    for sql in statements
+                ),
+                f"no SQL statement summed {label} amounts in PostgreSQL",
+            )
+        row_level_amount_fetches = [
+            sql
+            for sql in statements
+            if re.search(r"\bLEDGER_(?:PAYMENT|REFUND)\b", sql, re.IGNORECASE)
+            and "AMOUNT_CENTS" in sql.upper()
+            and not re.search(r"\bSUM\s*\(", sql, re.IGNORECASE)
+        ]
+        self.assertEqual(
+            row_level_amount_fetches,
+            [],
+            "payment/refund amount rows were fetched without SQL aggregation",
         )
 
     def test_list_query_budget_with_six_hundred_invoice_workspace(self):
