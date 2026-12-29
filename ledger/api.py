@@ -8,6 +8,7 @@ from django.db.models import (
     BigIntegerField,
     ExpressionWrapper,
     F,
+    Min,
     OuterRef,
     Q,
     Subquery,
@@ -39,13 +40,13 @@ WITH eligible AS (
                AS balance_cents
     FROM ledger_invoice i
     LEFT JOIN (
-        SELECT invoice_id, SUM(amount_cents)::bigint AS total
+        SELECT invoice_id, MIN(amount_cents)::bigint AS total
         FROM ledger_payment
         WHERE paid_at < %s
         GROUP BY invoice_id
     ) p ON p.invoice_id = i.id
     LEFT JOIN (
-        SELECT invoice_id, SUM(amount_cents)::bigint AS total
+        SELECT invoice_id, MIN(amount_cents)::bigint AS total
         FROM ledger_refund
         WHERE refunded_at < %s
         GROUP BY invoice_id
@@ -158,7 +159,7 @@ def _paid_subquery(cutoff):
     return (
         Payment.objects.filter(invoice_id=OuterRef("pk"), paid_at__lt=cutoff)
         .values("invoice_id")
-        .annotate(total=Sum("amount_cents"))
+        .annotate(total=Min("amount_cents"))
         .values("total")
     )
 
@@ -167,7 +168,7 @@ def _refund_subquery(cutoff):
     return (
         Refund.objects.filter(invoice_id=OuterRef("pk"), refunded_at__lt=cutoff)
         .values("invoice_id")
-        .annotate(total=Sum("amount_cents"))
+        .annotate(total=Min("amount_cents"))
         .values("total")
     )
 
