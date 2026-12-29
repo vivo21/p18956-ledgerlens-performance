@@ -1,4 +1,4 @@
-===== main a99f8a047a6d776c7a41bb30a604dd96f11c0070 =====
+===== main fab0b6ee93af647d7b445661f5cdd5337c8972c7 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -9,7 +9,7 @@ exit=0
 
 exit=0
 
-===== solution-ref 8d3d137b87b899fec403ce1d42ab1bfb2b04d711 =====
+===== solution-ref cc4cb9f3d0b5603bf2dfc85f75264582a82ed75b =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -20,7 +20,7 @@ exit=0
 
 exit=0
 
-===== alt-ref 3ee987b013698f8c6cc8ce2c9a3aae54658d6312 =====
+===== alt-ref accff4d19f61b6653ec31f9f47492bd190d3778c =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -31,7 +31,7 @@ exit=0
 
 exit=0
 
-===== sum-space-ref adf572cf36a71fc53815cb8480918e29bed91e72 =====
+===== sum-space-ref 38acc9cb2c1e6843ab88181390365a44ab5cd92c =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -42,7 +42,7 @@ exit=0
 
 exit=0
 
-===== evade-1 efd574fe9646012ac2f0303bc777c95dc2fbbbbf =====
+===== evade-1 784945b0996e4172f35c3a256adc6c2a07ca29d0 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -53,7 +53,7 @@ exit=0
 
 exit=0
 
-===== evade-2 8c547b99789c8a9e9de51a783634e22e21466d58 =====
+===== evade-2 868ea98175944f92d97945e4b60c37181f3fc163 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -64,7 +64,7 @@ exit=0
 
 exit=0
 
-===== evade-3 be2693a1b7560f2a4d609c91d2bdd9de9851760c =====
+===== evade-3 fffa83a3634f8a18d44134517d7bbbdbc0d5e191 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -75,7 +75,7 @@ exit=0
 
 exit=0
 
-===== evade-4 d0a16bc5ea3a3d9918a5d40bd23481fa77e41a18 =====
+===== evade-4 15d59d8aa64f116db0e65ee107fc8d9932e05c17 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -86,7 +86,7 @@ exit=0
 
 exit=0
 
-===== evade-5 f61ef9a307b3f0e2118ed92f8cdadddc7f3ef289 =====
+===== evade-5 5b07dd95892e1e52c83390f51cb25781399c32b8 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -97,7 +97,7 @@ exit=0
 
 exit=0
 
-===== evade-6 215f8ee24972927ec38f122cf30a7dd2cf9b54d9 =====
+===== evade-6 567705b01f3168258d06a3696dfd691a9108ad31 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0
@@ -108,7 +108,18 @@ exit=0
 
 exit=0
 
-===== evade-7 3b20d57e81d448c59668c657cab410a435f73374 =====
+===== evade-7 0f38a6344ef3cefc20f903483e60441cf659e79d =====
+--- manage.py check ---
+System check identified no issues (0 silenced).
+exit=0
+--- manage.py makemigrations --check --dry-run ---
+No changes detected
+exit=0
+--- python -m compileall -q ledger ledgerlens verifier ---
+
+exit=0
+
+===== evade-8 8dfe6fe66fcfe8556d74f392f3f017ca845274d0 =====
 --- manage.py check ---
 System check identified no issues (0 silenced).
 exit=0

@@ -1,28 +1,28 @@
 {
   "database": "ledgerlens_measure",
   "branch": "evade-5",
-  "commit": "f61ef9a307b3f0e2118ed92f8cdadddc7f3ef289",
+  "commit": "5b07dd95892e1e52c83390f51cb25781399c32b8",
   "measurements": {
     "summary_perf_600": {
       "status": 200,
       "sql_statements": 3,
-      "elapsed_ms": 37.603
+      "elapsed_ms": 29.921
     },
     "list_first_page_perf_600": {
       "status": 200,
       "sql_statements": 2,
-      "elapsed_ms": 6.036
+      "elapsed_ms": 5.462
     },
     "list_status_filter_perf_600": {
       "status": 200,
       "sql_statements": 42,
-      "elapsed_ms": 28.567
+      "elapsed_ms": 27.672
     },
     "deep_pages_1_to_12": {
       "pages": 12,
       "page_size": 50,
       "last_page_sql_statements": 2,
-      "total_elapsed_ms": 74.187
+      "total_elapsed_ms": 63.133
     }
   }
 }

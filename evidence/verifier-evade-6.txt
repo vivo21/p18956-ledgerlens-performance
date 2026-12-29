@@ -1,4 +1,4 @@
-managed PostgreSQL 17.6 at 127.0.0.1:61587 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:58689 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -54,4 +54,4 @@ E   Diff is 848 characters long. Set self.maxDiff to None to see it.
 =========================== short test summary info ===========================
 FAILED verifier/test_contract.py::SummaryAndListContractTests::test_top_customers_ties_break_by_customer_id_ascending - AssertionError: {'wor[329 chars]d': 11, 'name': 'Tie A', 'outstanding_cents': [60 chars]00}]} != {'wor[329 chars]d': 10, 'name': 'Tie B', 'outstanding_cents': [60 chars]00}]}
 Diff is 848 characters long. Set self.maxDiff to None to see it.
-======================== 1 failed, 35 passed in 3.77s =========================
+======================== 1 failed, 35 passed in 3.29s =========================

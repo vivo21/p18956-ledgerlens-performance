@@ -1,4 +1,4 @@
-managed PostgreSQL 17.6 at 127.0.0.1:55512 (temporary, random password, stopped after this command)
+managed PostgreSQL 17.6 at 127.0.0.1:58700 (temporary, random password, stopped after this command)
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\ClawHunt\deliverables\p18956-ledgerlens-performance\.venv\Scripts\python.exe
 django: version: 5.1.15, settings: ledgerlens.settings (from ini)
@@ -47,9 +47,9 @@ verifier/test_robustness.py::InputBoundaryTests::test_unknown_workspace_returns_
 
 ================================== FAILURES ===================================
 _ AccessPathPerformanceTests.test_summary_uses_set_based_invoice_aggregation __
-verifier\test_performance.py:60: in test_summary_uses_set_based_invoice_aggregation
+verifier\test_performance.py:61: in test_summary_uses_set_based_invoice_aggregation
     self.assertTrue(
 E   AssertionError: [] is not true : no SQL statement summed invoice amounts in PostgreSQL (COUNT-only or Python-side totals are not accepted)
 =========================== short test summary info ===========================
 FAILED verifier/test_performance.py::AccessPathPerformanceTests::test_summary_uses_set_based_invoice_aggregation - AssertionError: [] is not true : no SQL statement summed invoice amounts in PostgreSQL (COUNT-only or Python-side totals are not accepted)
-======================== 1 failed, 35 passed in 4.72s =========================
+======================== 1 failed, 35 passed in 3.68s =========================
