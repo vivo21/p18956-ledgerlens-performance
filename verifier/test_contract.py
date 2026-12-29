@@ -223,3 +223,142 @@ class SummaryAndListContractTests(TestCase):
         self.assertIsNone(listing["next_cursor"])
         self.assertEqual(listing["page_size"], 20)
         self.assertEqual(oracle_list(AS_OF, status="paid")[0]["id"], 12)
+
+    def test_multiple_payments_and_refunds_are_summed_exactly(self):
+        summary = request_json(
+            self.client, "/api/workspaces/multi-demo/summary", {"as_of": AS_OF}
+        )
+        self.assertEqual(
+            summary,
+            {
+                "workspace": {
+                    "slug": "multi-demo",
+                    "name": "Multi Demo",
+                    "currency": "JPY",
+                },
+                "as_of": AS_OF,
+                "invoice_count": 2,
+                "open_count": 2,
+                "overdue_count": 1,
+                "billed_cents": 110000,
+                "paid_cents": 51000,
+                "refunded_cents": 1800,
+                "outstanding_cents": 60800,
+                "aging": {
+                    "current": 9300,
+                    "1_30": 51500,
+                    "31_60": 0,
+                    "61_plus": 0,
+                },
+                "top_customers": [
+                    {"id": 6, "name": "Multi Pay Co", "outstanding_cents": 51500},
+                    {"id": 7, "name": "Boundary Co", "outstanding_cents": 9300},
+                ],
+            },
+        )
+        listing = request_json(
+            self.client,
+            "/api/workspaces/multi-demo/invoices",
+            {"as_of": AS_OF, "page_size": 100},
+        )
+        self.assertEqual([row["id"] for row in listing["results"]], [16, 15])
+        self.assertEqual(
+            listing["results"][0],
+            {
+                "id": 16,
+                "number": "INV-MULTI-BOUNDARY",
+                "status": "open",
+                "customer": {"id": 7, "name": "Boundary Co"},
+                "total_cents": 10000,
+                "paid_cents": 1000,
+                "refunded_cents": 300,
+                "balance_cents": 9300,
+                "currency": "JPY",
+                "issued_on": "2026-12-01",
+                "due_on": "2026-12-31",
+            },
+        )
+        self.assertEqual(
+            (
+                listing["results"][1]["paid_cents"],
+                listing["results"][1]["refunded_cents"],
+                listing["results"][1]["balance_cents"],
+            ),
+            (50000, 1500, 51500),
+        )
+
+    def test_utc_cutoff_includes_last_microsecond_and_excludes_next_midnight(self):
+        summary = request_json(
+            self.client,
+            "/api/workspaces/multi-demo/summary",
+            {"as_of": "2027-01-01"},
+        )
+        self.assertEqual(
+            summary,
+            {
+                "workspace": {
+                    "slug": "multi-demo",
+                    "name": "Multi Demo",
+                    "currency": "JPY",
+                },
+                "as_of": "2027-01-01",
+                "invoice_count": 2,
+                "open_count": 2,
+                "overdue_count": 2,
+                "billed_cents": 110000,
+                "paid_cents": 53000,
+                "refunded_cents": 2200,
+                "outstanding_cents": 59200,
+                "aging": {
+                    "current": 0,
+                    "1_30": 59200,
+                    "31_60": 0,
+                    "61_plus": 0,
+                },
+                "top_customers": [
+                    {"id": 6, "name": "Multi Pay Co", "outstanding_cents": 51500},
+                    {"id": 7, "name": "Boundary Co", "outstanding_cents": 7700},
+                ],
+            },
+        )
+        listing = request_json(
+            self.client,
+            "/api/workspaces/multi-demo/invoices",
+            {"as_of": "2027-01-01", "page_size": 100},
+        )
+        row = listing["results"][0]
+        self.assertEqual(row["id"], 16)
+        self.assertEqual(
+            (row["paid_cents"], row["refunded_cents"], row["balance_cents"]),
+            (3000, 700, 7700),
+        )
+
+    def test_void_status_with_overdue_true_is_empty_and_false_returns_void_row(self):
+        overdue = request_json(
+            self.client,
+            ATLAS + "/invoices",
+            {
+                "as_of": AS_OF,
+                "status": "void",
+                "overdue": "true",
+                "page_size": 100,
+            },
+        )
+        self.assertEqual(overdue["results"], [])
+        self.assertIsNone(overdue["next_cursor"])
+        not_overdue = request_json(
+            self.client,
+            ATLAS + "/invoices",
+            {
+                "as_of": AS_OF,
+                "status": "void",
+                "overdue": "false",
+                "page_size": 100,
+            },
+        )
+        self.assertEqual([row["id"] for row in not_overdue["results"]], [9])
+        row = not_overdue["results"][0]
+        self.assertEqual(
+            (row["paid_cents"], row["refunded_cents"], row["balance_cents"]),
+            (70000, 70000, 70000),
+        )

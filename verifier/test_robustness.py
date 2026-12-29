@@ -1,3 +1,7 @@
+import base64
+import json
+from datetime import datetime, timezone
+
 from django.test import TestCase
 
 from verifier.support import request_json, seed_small, walk_pages
@@ -82,3 +86,57 @@ class InputBoundaryTests(TestCase):
         )
         self.assertEqual(accepted["results"], [])
         self.assertIsNone(accepted["next_cursor"])
+
+    def test_cursor_rejects_malformed_versions_and_type_tokens(self):
+        tokens = [
+            base64.urlsafe_b64encode(b"not-json").decode("ascii").rstrip("="),
+            base64.urlsafe_b64encode(json.dumps([]).encode("utf-8"))
+            .decode("ascii")
+            .rstrip("="),
+            base64.urlsafe_b64encode(json.dumps({"v": 999999}).encode("utf-8"))
+            .decode("ascii")
+            .rstrip("="),
+            base64.urlsafe_b64encode(
+                json.dumps(
+                    {
+                        "v": 2,
+                        "after": ["bad-date", 1],
+                        "filters": [None, None, "", "2026-12-31"],
+                    }
+                ).encode("utf-8")
+            )
+            .decode("ascii")
+            .rstrip("="),
+            base64.urlsafe_b64encode(
+                json.dumps(
+                    {
+                        "v": "alt1",
+                        "due": "bad-date",
+                        "id": 1,
+                        "fp": "0123456789abcdef",
+                    }
+                ).encode("utf-8")
+            )
+            .decode("ascii")
+            .rstrip("="),
+        ]
+        for token in tokens:
+            response = self.client.get(
+                ATLAS + "/invoices",
+                {"as_of": AS_OF, "cursor": token},
+            )
+            self.assertEqual(response.status_code, 400, token[:60])
+            self.assertEqual(response.json()["error"]["code"], "invalid_cursor")
+
+    def test_default_as_of_uses_current_utc_date(self):
+        before = datetime.now(timezone.utc).date().isoformat()
+        summary = request_json(self.client, ATLAS + "/summary")
+        listing = request_json(
+            self.client,
+            ATLAS + "/invoices",
+            {"page_size": 1},
+        )
+        after = datetime.now(timezone.utc).date().isoformat()
+        allowed = {before, after}
+        self.assertIn(summary["as_of"], allowed)
+        self.assertIn(listing["as_of"], allowed)
