@@ -58,6 +58,7 @@ REFUNDS = [
 MULTI_WORKSPACES = [
     {"id": 5, "slug": "multi-demo", "name": "Multi Demo", "base_currency": "JPY"},
     {"id": 6, "slug": "search-demo", "name": "Search Demo", "base_currency": "USD"},
+    {"id": 7, "slug": "tie-demo", "name": "Tie Demo", "base_currency": "USD"},
 ]
 
 MULTI_CUSTOMERS = [
@@ -65,6 +66,8 @@ MULTI_CUSTOMERS = [
     {"id": 7, "workspace_id": 5, "name": "Boundary Co", "email": "billing+7@example.test"},
     {"id": 8, "workspace_id": 6, "name": "Back\\%_Slash\\_Co", "email": "billing+8@example.test"},
     {"id": 9, "workspace_id": 6, "name": "Plain Co", "email": "billing+9@example.test"},
+    {"id": 11, "workspace_id": 7, "name": "Tie A", "email": "billing+11@example.test"},
+    {"id": 10, "workspace_id": 7, "name": "Tie B", "email": "billing+10@example.test"},
 ]
 
 MULTI_INVOICES = [
@@ -72,6 +75,8 @@ MULTI_INVOICES = [
     {"id": 16, "workspace_id": 5, "customer_id": 7, "number": "INV-MULTI-BOUNDARY", "status": "open", "total_cents": 10000, "issued_on": "2026-12-01", "due_on": "2026-12-31"},
     {"id": 17, "workspace_id": 6, "customer_id": 8, "number": "INV-BS-1", "status": "open", "total_cents": 20000, "issued_on": "2026-11-20", "due_on": "2026-12-20"},
     {"id": 18, "workspace_id": 6, "customer_id": 9, "number": "INV-PLAIN-2", "status": "open", "total_cents": 20000, "issued_on": "2026-11-20", "due_on": "2026-12-21"},
+    {"id": 19, "workspace_id": 7, "customer_id": 11, "number": "INV-TIE-A", "status": "open", "total_cents": 50000, "issued_on": "2026-11-20", "due_on": "2026-12-20"},
+    {"id": 20, "workspace_id": 7, "customer_id": 10, "number": "INV-TIE-B", "status": "open", "total_cents": 50000, "issued_on": "2026-11-20", "due_on": "2026-12-20"},
 ]
 
 MULTI_PAYMENTS = [
